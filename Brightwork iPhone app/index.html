@@ -431,7 +431,7 @@ function importRows(S,TX,rows){ var seen={},added=0,dup=0,pays=0,matched=0,month
   return {added:added,dup:dup,pays:pays,matched:matched,months:Object.keys(months)} }
 /* parts: [{c, a}] with signed amounts. Returns the month it went into. */
 function addManual(TX,e){ var gid='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ym=e.d.slice(0,7); TX[ym]=TX[ym]||{};
-  e.parts.forEach(function(p,k){var t={d:e.d,n:e.n,a:round2(p.a),c:p.c,s:p.c,ok:true,src:'manual',g:gid,pm:e.pm==='other'?'other':'card'}; if(p.o) t.o=p.o; if(e.r) t.r=e.r; if(e.nt) t.nt=e.nt; TX[ym][e.parts.length>1?gid+'-'+k:gid]=t});
+  e.parts.forEach(function(p,k){var t={d:e.d,n:e.n,a:round2(p.a),c:p.c,s:p.c,ok:true,src:'manual',g:gid,pm:e.pm==='other'?'other':'card'}; if(p.o) t.o=p.o; if(e.r) t.r=e.r; if(e.nt) t.nt=e.nt; if(e.rc) t.rc=e.rc; TX[ym][e.parts.length>1?gid+'-'+k:gid]=t});
   return ym }
 function splitCharge(TX,ym,id,parts){ var t=TX[ym][id]; t.x=true; t.sp=true;
   parts.forEach(function(p,k){TX[ym][id+'-s'+k]={d:t.d,n:t.n,a:round2(p.a),c:p.c,s:p.c,ok:true,g:id,src:t.src||'card'}}) }
@@ -515,7 +515,7 @@ function loadAll(quiet){ if(!sb||!uid) return;
      if(!fresh) migrate(r[0].data.data);
      var tz; try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
      if(fresh){ checkOldData(); if(tz) S.tz=tz; saveSettings() } else if(tz&&S.tz!==tz){S.tz=tz; saveSettings()}
-     loaded=true; saveCache(); if(!Object.keys(dirty).length) setStatus('','Synced');
+     loaded=true; runRecurring(); saveCache(); if(!Object.keys(dirty).length) setStatus('','Synced');
      var ae=document.activeElement,typing=ae&&app.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName==='SELECT'||ae.tagName==='TEXTAREA');
      if(!typing&&ui.view!=='budget'&&ui.view!=='auth') render() })
    .catch(function(){ loaded=true; setStatus('local','Offline · showing what\'s saved here'); render() }) }
@@ -524,7 +524,7 @@ function setUser(session){ var nu=session&&session.user?session.user.id:null; if
   ui.email=session.user.email; dirty={}; loaded=loadCache(); if(ui.view==='auth') ui.view='dash'; applyHash(); render(); loadAll(); flush(); checkPush() }
 function useLocal(){ localOnly=true; try{var raw=localStorage.getItem('bb-data'); if(raw){var o=JSON.parse(raw); S=Object.assign(freshSettings(),o.S||{}); TX=o.TX||{}}}catch(e){}
   loaded=true; setStatus('local','Offline · open again with internet to sign in'); render() }
-function hashView(){ return {week:'week',left:'left',add:'add',cats:'cats',pay:'pay',settings:'settings',sort:'review'}[location.hash.replace('#','')]||'' }
+function hashView(){ return {week:'week',left:'left',add:'add',cats:'cats',pay:'pay',settings:'settings',sort:'review',recurring:'recurring'}[location.hash.replace('#','')]||'' }
 function applyHash(){ var v=hashView(); if(!v||!uid) return; ui.view=v; if(v==='add') ui.add=ui.add||blankAdd(); if(v==='week') ui.ws=null;
   try{history.replaceState(null,'',location.pathname)}catch(e){} }
 function boot(){
@@ -651,6 +651,7 @@ var IC=(function(){ function i(d){return '<svg viewBox="0 0 24 24" fill="none" s
   sort:i('<path d="M3 12V4h8l9.5 9.5-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>'),
   cats:i('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'),
   pay:i('<rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M2.5 10h19M6.5 15h4"/>'),
+  repeat:i('<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>'),
   gear:i('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>'),
   plus:i('<path d="M12 5v14M5 12h14"/>'),
   pen:i('<path d="M4 20l1-4 11-11 3 3-11 11z"/><path d="M14 7l3 3"/>'),
@@ -688,6 +689,7 @@ function viewDash(){ var ym=ui.ym,tS=0,tB=0,tC=0,cards='',bill='';
     +tile('cats','cats','var(--w)','Categories',S.cats.length+' budgets',nOver?nOver+' over budget':'All on track')
     +tile('review','sort','var(--y)','Sort',pend.length?pend.length+' to sort':'All sorted',pend.length?'need a category':'Nothing waiting')
     +tile('pay','pay','var(--g)','Pay by the 3rd','', usd(tC)+' on the card for '+ymLabel(ym)+', split by category',' wide')
+    +(function(){ var R=(S.recurring||[]).filter(function(r){return !r.paused}).sort(function(a,b){return a.next<b.next?-1:1}); return tile('recurring','repeat','var(--y)','Repeating charges','',R.length?R.length+' set up &middot; next: '+esc(R[0].n)+' on '+dLabel(R[0].next):'Netflix, rent, gym… log them once',' wide') })()
     +tile('settings','gear','var(--w)','Settings','','Notifications, backup, account',' wide')
     +'</div>';
   return h }
@@ -768,6 +770,7 @@ function viewAdd(){ var f=ui.add||(ui.add=blankAdd()),tot=Number(f.a);
    +(f.cur==='ARS'?'<label class="fld"><span>Pesos per US dollar</span><input type="number" id="add-fx" data-ch="add" data-k="fx" value="'+esc(f.fx)+'" placeholder="1450" min="0" step="0.01" inputmode="decimal"></label>':'')
    +'<label class="fld"><span>Date</span><input type="date" id="add-d" data-ch="add" data-k="d" value="'+esc(f.d)+'"></label>'
    +'<label class="fld"><span>What was it? (optional)</span><input type="text" id="add-nt" data-ch="add" data-k="nt" value="'+esc(f.nt||'')+'" placeholder="Groceries for the week" maxlength="120" autocomplete="off"></label>'
+   +'<label class="fld"><span>Repeats</span><select id="add-rep" data-ch="add" data-k="rep"><option value="">Doesn&rsquo;t repeat</option><option value="week"'+(f.rep==='week'?' selected':'')+'>Every week</option><option value="month"'+(f.rep==='month'?' selected':'')+'>Every month</option><option value="year"'+(f.rep==='year'?' selected':'')+'>Every year</option></select></label>'
    +'<label class="fld"><span>Paid with</span><select id="add-pm" data-ch="add" data-k="pm"><option value="card"'+(f.pm!=='other'?' selected':'')+'>Capital One card</option><option value="other"'+(f.pm==='other'?' selected':'')+'>Cash or another card</option></select></label>'
    +(f.split?'':'<label class="fld"><span>Category</span><select id="add-c" data-ch="add" data-k="c">'+catOptions(f.c,!f.c)+'</select></label>')+'</div>'
    +(f.cur==='ARS'?'<p class="small" style="font-weight:800;margin-top:10px" id="add-conv">'+esc(convText(f))+'</p>':'')
@@ -823,6 +826,27 @@ function viewPay(){ var ym=ui.ym,tC=0,tS=0,bill='';
     +(tO?'<div class="li muted"><span class="what">Paid another way, not on the card</span><span class="amt">'+usd(tO)+'</span></div>':'')
     +(pm.length?'<div class="li muted"><span class="what">Not counted yet: '+pm.length+' unsorted charge'+(pm.length===1?'':'s')+'</span><span class="amt">'+usd(pAmt)+'</span></div>':'')
     +'</div>'+(pm.length?'<div class="row" style="margin-top:12px"><button class="btn sm sun" data-act="go" data-view="review">Sort them</button></div>':'')+'</section>' }
+
+/* ---- recurring charges ---- */
+var EVERY={week:'Every week',month:'Every month',year:'Every year'};
+function nextDate(d,every,day){ var y=+d.slice(0,4),m=+d.slice(5,7),dd=+d.slice(8,10);
+  if(every==='week') return addD(d,7);
+  if(every==='year') y++; else { m++; if(m>12){m=1;y++} }
+  var want=day||dd,dim=new Date(y,m,0).getDate(); return y+'-'+String(m).padStart(2,'0')+'-'+String(Math.min(want,dim)).padStart(2,'0') }
+function runRecurring(){ var R=S.recurring||[],made=[],months={},guard=0;
+  R.forEach(function(r){ if(r.paused) return; while(r.next&&r.next<=TODAY&&guard++<500){ var ym=addManual(TX,{d:r.next,n:r.n,pm:r.pm,parts:r.parts,nt:r.nt,rc:r.id}); months[ym]=1; made.push(r.n); r.next=nextDate(r.next,r.every,r.day) } });
+  if(made.length){ Object.keys(months).forEach(saveMonth); saveSettings(); setTimeout(function(){ toast('Added '+made.length+' repeating charge'+(made.length===1?'':'s')+': '+made.slice(0,3).join(', ')+(made.length>3?'…':'')) },900) }
+  return made.length }
+function recTotal(r){ return round2(r.parts.reduce(function(s,p){return s+p.a},0)) }
+function recCats(r){ return r.parts.map(function(p){var c=catById(p.c);return c?c.name:'?'}).join(' + ') }
+function viewRecurring(){ var R=(S.recurring||[]).slice().sort(function(a,b){return (a.paused?1:0)-(b.paused?1:0)||(a.next<b.next?-1:1)});
+  var h=phead('Repeating charges')+'<section class="plate riv"><p class="muted small" style="margin:0 0 12px">These add themselves on their date, so you never have to log them. To make one, tap + and choose how often it repeats. If the same charge shows up in a Capital One file, it is matched and not counted twice.</p><div class="list">';
+  if(!R.length) h+='<div class="li muted">No repeating charges yet. Tap + &rarr; Type it in, then pick how often it repeats.</div>';
+  R.forEach(function(r){ h+='<div class="li" style="align-items:flex-start;flex-wrap:wrap;gap:8px"><span class="what"><strong>'+esc(r.n)+'</strong><br><span class="muted small">'+EVERY[r.every]+' &middot; '+esc(recCats(r))+(r.pm==='other'?' &middot; not on the card':'')+'<br>'+(r.paused?'Paused':'Next: '+dLabel(r.next))+'</span></span><span class="amt">'+usd(recTotal(r))+'</span>'
+    +'<div class="row" style="width:100%;gap:8px"><button class="btn sm quiet" data-act="rec-pause" data-id="'+esc(r.id)+'">'+(r.paused?'Resume':'Pause')+'</button>'
+    +(ui.recDel===r.id?'<span class="small" style="font-weight:700">Stop it for good? Charges already added stay.</span><button class="btn sm" style="background:var(--cherry)!important;color:#fff!important" data-act="rec-del-yes" data-id="'+esc(r.id)+'">Stop repeating</button><button class="btn sm quiet" data-act="rec-del-no">Keep</button>'
+      :'<button class="btn sm quiet" data-act="rec-del" data-id="'+esc(r.id)+'">Stop repeating</button>')+'</div></div>' });
+  return h+'</div></section>' }
 function viewSettings(){ return phead('Settings')+settingsPlate() }
 function openSheet(){ var el=$('sheet'); el.hidden=false; var f=el.querySelector('.opt'); if(f) f.focus() }
 function closeSheet(){ $('sheet').hidden=true }
@@ -920,10 +944,10 @@ function viewBudget(){ var d=ui.draft,h='<div class="row"><button class="iconbtn
     +'<div class="row" style="margin-top:14px"><button class="btn primary" data-act="b-save">Save budgets</button><button class="btn quiet" data-act="go" data-view="dash">Cancel</button></div></section>';
   return h }
 function render(){ var v=ui.view; if(v!=='auth'&&!uid&&sb) v=ui.view='auth';
-  app.innerHTML=v==='auth'?viewAuth():v==='review'?viewReview():v==='cat'?viewCat():v==='budget'?viewBudget():v==='add'?viewAdd():v==='week'?viewWeek():v==='left'?viewLeft():v==='cats'?viewCats():v==='pay'?viewPay():v==='settings'?viewSettings():viewDash();
+  app.innerHTML=v==='auth'?viewAuth():v==='review'?viewReview():v==='cat'?viewCat():v==='budget'?viewBudget():v==='add'?viewAdd():v==='week'?viewWeek():v==='left'?viewLeft():v==='cats'?viewCats():v==='pay'?viewPay():v==='settings'?viewSettings():v==='recurring'?viewRecurring():viewDash();
   $('tabs').hidden=v==='auth';
   var n=pending(TX).length; $('tab-sort').innerHTML=IC.sort+'<span>Sort</span>'+(n?'<span class="tb">'+n+'</span>':'');
-  var hv={dash:1,cats:1,cat:1,budget:1,pay:1,settings:1,add:1}; [['tab-home','dash'],['tab-sort','review'],['tab-week','week'],['tab-left','left']].forEach(function(t){$(t[0]).setAttribute('aria-current',String(ui.view===t[1]||(t[1]==='dash'&&!!hv[ui.view])))}) }
+  var hv={dash:1,cats:1,cat:1,budget:1,pay:1,settings:1,add:1,recurring:1}; [['tab-home','dash'],['tab-sort','review'],['tab-week','week'],['tab-left','left']].forEach(function(t){$(t[0]).setAttribute('aria-current',String(ui.view===t[1]||(t[1]==='dash'&&!!hv[ui.view])))}) }
 
 /* actions */
 function findTx(ym,id){return TX[ym]&&TX[ym][id]}
@@ -956,7 +980,10 @@ function clearSample(){ for(var ym in TX){var ch=false; for(var id in TX[ym]) if
   if(S.sampleBudgets){S.defaults={};S.sampleBudgets=false} S.rules={}; saveSettings(); render(); toast('Sample charges cleared') }
 
 document.addEventListener('click',function(ev){ var b=ev.target.closest('[data-act]'); if(!b) return; var a=b.dataset.act,d=b.dataset;
-  if(a==='noop') return; if(a==='sheet'){ openSheet(); return } if(a==='sheet-close'){ closeSheet(); return } if(b.closest('#sheet')) closeSheet();
+  if(a==='noop') return;
+  if(a==='rec-pause'){ var rr=(S.recurring||[]).filter(function(x){return x.id===d.id})[0]; if(rr){ rr.paused=!rr.paused; if(!rr.paused){ while(rr.next<TODAY) rr.next=nextDate(rr.next,rr.every,rr.day) } saveSettings(); render(); toast(rr.paused?rr.n+' paused':rr.n+' resumes on '+dLabel(rr.next)) } return }
+  if(a==='rec-del'){ ui.recDel=d.id; render(); return } if(a==='rec-del-no'){ ui.recDel=null; render(); return }
+  if(a==='rec-del-yes'){ var nm2=''; S.recurring=(S.recurring||[]).filter(function(x){ if(x.id===d.id) nm2=x.n; return x.id!==d.id }); ui.recDel=null; saveSettings(); render(); toast(nm2+' won’t repeat anymore'); return } if(a==='sheet'){ openSheet(); return } if(a==='sheet-close'){ closeSheet(); return } if(b.closest('#sheet')) closeSheet();
   if(a==='cover'){closeCover();return}
   if(a.indexOf('auth-')===0){ authAct(a,b); return }
   if(a==='scan'){ $('receipt-file').value=''; $('receipt-file').click(); return }
@@ -990,10 +1017,11 @@ document.addEventListener('click',function(ev){ var b=ev.target.closest('[data-a
     var totUSD=round2(tot/rate),acc=0,conv=parts.map(function(p,i){ var u=i===parts.length-1?round2(totUSD-acc):round2(p.a/rate); acc=round2(acc+u);
       var o={c:p.c,a:sign*u}; if(f.cur==='ARS') o.o={cur:'ARS',amt:sign*p.a,rate:rate}; return o });
     if(f.cur==='ARS'){S.fx=rate; saveSettings()}
-    var ymA=addManual(TX,{d:f.d,n:nm,pm:f.pm,parts:conv,r:f.r,nt:(f.nt||'').trim()});
+    var rc=null; if(f.rep&&EVERY[f.rep]){ rc={id:'r'+Date.now().toString(36),n:nm,pm:f.pm,parts:conv.map(function(p){var o={c:p.c,a:p.a}; if(p.o) o.o=p.o; return o}),nt:(f.nt||'').trim(),every:f.rep,day:+f.d.slice(8,10),start:f.d}; rc.next=nextDate(f.d,f.rep,rc.day); S.recurring=(S.recurring||[]).concat([rc]); saveSettings() }
+    var ymA=addManual(TX,{d:f.d,n:nm,pm:f.pm,parts:conv,r:f.r,nt:(f.nt||'').trim(),rc:rc&&rc.id}); if(rc) runRecurring();
     if(parts.length===1){S.rules[merchantKey(nm)]=parts[0].c; saveSettings()} saveMonth(ymA);
     var where=parts.length===1?catById(parts[0].c).name:parts.length+' categories';
-    if(f.preview) URL.revokeObjectURL(f.preview); watered(); ui.err=''; ui.add=blankAdd(f); render(); toast((f.refund?'Refund of ':'')+usd(totUSD)+(f.cur==='ARS'?' ('+ars(tot)+')':'')+' added to '+where); var nf2=$('add-n'); if(nf2&&window.innerWidth>640) nf2.focus(); return }
+    if(f.preview) URL.revokeObjectURL(f.preview); watered(); ui.err=''; ui.add=blankAdd(f); render(); toast((f.refund?'Refund of ':'')+usd(totUSD)+(f.cur==='ARS'?' ('+ars(tot)+')':'')+' added to '+where+(rc?'. Repeats '+EVERY[rc.every].toLowerCase()+', next on '+dLabel(rc.next):'')); var nf2=$('add-n'); if(nf2&&window.innerWidth>640) nf2.focus(); return }
   if(a==='split-open'){ var t0=findTx(d.ym,d.id); if(!t0) return; var sel0=$('pick-'+d.id); ui.sp={id:d.id,ym:d.ym,total:Math.abs(t0.a),neg:t0.a<0,rows:[{c:(sel0&&sel0.value)||t0.s||'',a:''},{c:'',a:''}]}; ui.err=''; render(); return }
   if(a==='sp-cancel'){ ui.sp=null; ui.err=''; render(); return }
   if(a==='sp-save'){ var sp=ui.sp; if(!sp) return; var pr=readSplit(sp,sp.total,'USD'); if(typeof pr==='string'){ui.err=pr;return render()}
