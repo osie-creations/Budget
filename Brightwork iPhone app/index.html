@@ -124,6 +124,22 @@ body #toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .lrow .ln{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lrow .la{font-family:var(--num);font-weight:800}
 .lrow select{min-height:36px;padding:4px 6px;font-size:14px;width:100%}
 @media (max-width:420px){.lrow{grid-template-columns:minmax(0,1fr) auto}.lrow select{grid-column:1/-1}}
+.bubbles{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.clover .bubbles .bubble{flex:none;margin:0}
+.bubble.verse{font-style:italic;line-height:1.45}
+.bubble.verse .ref{display:block;font-style:normal;font-weight:800;font-size:12.5px;margin-top:6px;color:var(--muted)}
+.bubble.alert{background:rgba(255,120,110,.30)!important;border-color:rgba(255,255,255,.85)!important}
+.bubble.alert .who{color:#B3261E}
+:root[data-theme="dark"] .bubble.alert .who{color:#FFD6D1}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .bubble.alert .who{color:#FFD6D1} }
+.incbar .big{font-size:30px}
+.ibar{position:relative;height:16px;border-radius:999px;background:var(--track);margin-top:12px;overflow:visible;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.ibar .isp{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--brass)}
+.ibar .ibud{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:3px;background:var(--ink)}
+.ileg{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-weight:700}
+.ileg .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ileg .dot.ln{width:3px;height:12px;border-radius:2px;background:var(--ink)}
+@media (max-width:560px){ .clover{align-items:flex-start} .cl-plant{width:128px} }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:16px;padding-block:20px 56px}
 .wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
@@ -661,6 +677,39 @@ function phead(title,back){ return '<div class="phead"><button class="iconbtn" d
 function tile(view,ic,color,t,v,sub,extra){ return '<button class="tile'+(extra||'')+'" data-act="go" data-view="'+view+'"><span class="ic" style="background:'+color+'">'+IC[ic]+'</span><span class="go" aria-hidden="true">&#8250;</span><span><span class="t">'+t+'</span>'+(extra?'<span class="s" style="display:block">'+sub+'</span>':'')+'</span>'+(extra?'':'<span class="v">'+v+'</span><span class="s">'+sub+'</span>')+'</button>' }
 function weekLeft(){ var ws=weekStartOf(addD(TODAY,-1)),W=weekData(ws),paid=(S.paid&&S.paid[ws])||{},l=0; W.list.forEach(function(x){ l+=Math.max(0,round2(x.a-(paid[x.c]||0))) }); return {left:round2(l),total:W.total} }
 function monthLeft(){ var ym=TODAY.slice(0,7),tl=0,tb=0; S.cats.forEach(function(c){ var b=budgetFor(S,ym,c.id); if(!b) return; tl+=b-spentFor(TX,ym,c.id); tb+=b }); var dim=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(),dl=dim-(+TODAY.slice(8,10))+1; return {left:round2(tl),budget:tb,days:dl} }
+
+var VERSES=[
+ ['And my God will supply all your needs according to His glorious riches in Christ Jesus.','Philippians 4:19'],
+ ['Trust in the LORD with all your heart, and lean not on your own understanding; in all your ways acknowledge Him, and He will make your paths straight.','Proverbs 3:5–6'],
+ ['But seek first the kingdom of God and His righteousness, and all these things will be added unto you.','Matthew 6:33'],
+ ['Be anxious for nothing, but in everything, by prayer and petition, with thanksgiving, present your requests to God.','Philippians 4:6'],
+ ['Commit your works to the LORD and your plans will be achieved.','Proverbs 16:3'],
+ ['Because of the loving devotion of the LORD we are not consumed, for His mercies never fail. They are new every morning; great is Your faithfulness!','Lamentations 3:22–23'],
+ ['Do not fear, for I am with you; do not be afraid, for I am your God. I will strengthen you; I will surely help you; I will uphold you with My right hand of righteousness.','Isaiah 41:10'],
+ ['The LORD is my shepherd; I shall not want.','Psalm 23:1'],
+ ['And God is able to make all grace abound to you, so that in all things, at all times, having all that you need, you will abound in every good work.','2 Corinthians 9:8'],
+ ['Keep your lives free from the love of money and be content with what you have, for God has said: “Never will I leave you, never will I forsake you.”','Hebrews 13:5'],
+ ['The plans of the diligent bring plenty, as surely as haste leads to poverty.','Proverbs 21:5'],
+ ['For I know the plans I have for you, declares the LORD, plans to prosper you and not to harm you, plans to give you hope and a future.','Jeremiah 29:11'],
+ ['Delight yourself in the LORD, and He will give you the desires of your heart.','Psalm 37:4'],
+ ['Therefore do not worry about tomorrow, for tomorrow will worry about itself. Today has enough trouble of its own.','Matthew 6:34'],
+ ['And we know that God works all things together for the good of those who love Him, who are called according to His purpose.','Romans 8:28'],
+ ['Cast all your anxiety on Him, because He cares for you.','1 Peter 5:7'],
+ ['Let us not grow weary in well-doing, for in due time we will reap a harvest, if we do not give up.','Galatians 6:9'],
+ ['God is our refuge and strength, an ever-present help in times of trouble.','Psalm 46:1'],
+ ['But those who wait upon the LORD will renew their strength; they will mount up with wings like eagles; they will run and not grow weary, they will walk and not faint.','Isaiah 40:31'],
+ ['Each one should give what he has decided in his heart to give, not out of regret or under compulsion. For God loves a cheerful giver.','2 Corinthians 9:7'],
+ ['Have I not commanded you to be strong and courageous? Do not be afraid; do not be discouraged, for the LORD your God is with you wherever you go.','Joshua 1:9']];
+function pickVerse(){ var n; do{ n=Math.floor(Math.random()*VERSES.length) }while(VERSES.length>1&&n===ui.verse); ui.verse=n }
+/* ---------- income ---------- */
+function incomeFor(ym){ var o=S.incomeOv&&S.incomeOv[ym]; return o!=null?o:(S.income||0) }
+function incomeBar(ym,compact){ var inc=incomeFor(ym),tS=0,tB=0; S.cats.forEach(function(c){tS+=spentFor(TX,ym,c.id);tB+=budgetFor(S,ym,c.id)}); tS=round2(tS); tB=round2(tB);
+  if(!inc) return '<section class="plate riv incbar"><div class="row spread"><div><h3>Your income</h3><p class="muted small" style="margin:2px 0 0">Add what you take home each month to see what you have to work with.</p></div><button class="btn sm primary" data-act="edit-budget">Add income</button></div></section>';
+  var left=round2(inc-tS),unb=round2(inc-tB),pS=Math.min(100,tS/inc*100),pB=Math.min(100,tB/inc*100),over=left<0;
+  return '<section class="plate riv incbar"><div class="row spread" style="align-items:flex-end"><div><div class="small muted" style="font-weight:800">'+MN[+ym.slice(5,7)-1]+' income '+usd(inc)+'</div><div class="big" style="'+(over?'color:var(--cherry)':'')+'">'+(over?'Over by '+usd(-left):usd(left)+' left')+'</div></div>'+(compact?'':'<button class="btn sm quiet" data-act="edit-budget">Edit</button>')+'</div>'
+   +'<div class="ibar" role="img" aria-label="Spent '+usd(tS)+' and budgeted '+usd(tB)+' of '+usd(inc)+' income"><i class="isp" style="width:'+pS.toFixed(1)+'%;'+(over?'background:var(--cherry)':'')+'"></i>'+(tB?'<b class="ibud" style="left:'+pB.toFixed(1)+'%"></b>':'')+'</div>'
+   +'<div class="ileg small"><span><i class="dot" style="background:var(--brass)"></i>Spent '+usd(tS)+'</span><span><i class="dot ln"></i>Budgeted '+usd(tB)+'</span></div>'
+   +'<p class="small" style="margin:8px 0 0;font-weight:700">'+(unb>0?usd(unb)+' of your income isn&rsquo;t in a budget yet.':unb<0?'Your budgets add up to '+usd(-unb)+' more than your income.':'Every dollar of your income has a budget.')+'</p></section>' }
 function viewDash(){ var ym=ui.ym,tS=0,tB=0,tC=0,cards='',bill='';
   S.cats.forEach(function(c){ var s=spentFor(TX,ym,c.id),cs=cardSpentFor(TX,ym,c.id),b=budgetFor(S,ym,c.id); tS+=s; tB+=b; tC+=cs;
     cards+='<button class="dial" data-act="open-cat" data-cat="'+esc(c.id)+'">'+gauge(s,b,c.color)+'<span class="nm">'+esc(c.name)+'</span><span class="num small">'+usd(s)+(b?' of '+usd(b,true):'')+'</span>'+leftPill(s,b)+'</button>';
@@ -668,18 +717,15 @@ function viewDash(){ var ym=ui.ym,tS=0,tB=0,tC=0,cards='',bill='';
   tS=round2(tS); tC=round2(tC); var tO=round2(tS-tC); var pend=pending(TX),pm=pend.filter(function(p){return p.ym===ym}),pAmt=round2(pm.reduce(function(a,p){return a+p.t.a},0));
   var custom=!!S.overrides[ym]; var h='';
   if(hasSample()) h+='<div class="note"><span><strong>These are sample charges</strong>, not yours. Clear them when you are ready to add your own.</span><button class="btn sm quiet" data-act="clear-sample">Clear sample charges</button></div>';
-  var overs=S.cats.filter(function(c){var b=budgetFor(S,ym,c.id);return b&&spentFor(TX,ym,c.id)>b}).map(function(c){return c.name}),say,btn='';
+  var overC=S.cats.filter(function(c){var b=budgetFor(S,ym,c.id);return b&&spentFor(TX,ym,c.id)>b}),overs=overC.map(function(c){return c.name}),overL=overC.map(function(c){return c.name+' by '+usd(round2(spentFor(TX,ym,c.id)-budgetFor(S,ym,c.id)))});
   var g=tB?tS/tB:0,mn=MN[+ym.slice(5,7)-1];
   if(ui.oldData) h+='<div class="banner"><span>Found '+ui.oldData.count+' charge'+(ui.oldData.count===1?'':'s')+' and your budgets saved on this device by the old app. Move them into your account?</span><span class="row"><button class="btn sm" data-act="old-yes">Move them</button><button class="btn sm quiet" data-act="old-no" style="background:transparent;color:inherit">Not now</button></span></div>';
-  if(!hasAny()) say="I'm Clover. Every charge you log waters me. Tap + as you spend, or snap a receipt.";
-  else if(pend.length){say=pend.length+' charge'+(pend.length===1?' needs':'s need')+' a category before I can drink '+(pend.length===1?'it':'them')+'.';btn='<button class="btn sm sun" data-act="go" data-view="review">Sort them</button>'}
-  else if(overs.length) say="I'm a bit overwatered: "+(overs.length<=2?overs.join(' and ')+(overs.length===1?' is':' are'):overs.length+' categories are')+' over budget in '+mn+'.';
-  else if(tB) say=g<0.04?'A fresh seed for '+mn+'. Log your first charge to water me.':"Growing nicely. "+usd(round2(tB-tS))+' left to spend in '+mn+'.';
-  else say="Set your budgets so I know how big to grow.";
   var hi=Date.now()<(ui.greetUntil||0);
-  h+='<section class="clover" aria-label="Clover, your plant"><div class="cl-plant">'+plantSVG(g,{drops:justWatered(),arm:true,wave:hi,ground:true,label:'Clover, your plant: '+stageName(g)})+'<div class="cl-name">Clover <span>&middot; '+stageName(g)+'</span></div></div><div class="bubble"><span><span class="who">Clover:</span> '+(hi?'Hi there! ':'')+esc(say)+'</span>'+btn+'</div></section>';
+  h+='<section class="clover" aria-label="Clover, your plant"><div class="cl-plant">'+plantSVG(g,{drops:justWatered(),arm:true,wave:hi,ground:true,label:'Clover, your plant: '+stageName(g)})+'<div class="cl-name">Clover <span>&middot; '+stageName(g)+'</span></div></div><div class="bubbles">'+(function(){ if(ui.verse==null) pickVerse(); var v=VERSES[ui.verse]; return '<div class="bubble verse"><span>&ldquo;'+esc(v[0])+'&rdquo;<span class="ref">'+esc(v[1])+' (BSB)</span></span></div>' })()
+    +(overs.length?'<div class="bubble alert" role="alert"><span><span class="who">Heads up!</span> '+esc(overL.length<=2?'You’re over budget in '+overL.join(' and ')+'.':'You’re over budget in '+overL.length+' categories.')+'</span><button class="btn sm" data-act="go" data-view="cats">See categories</button></div>':'')+'</div></section>';
   h+='<section class="plate riv money">'+monthBar()+'<div style="margin-top:12px"><div class="big">'+usd(tS)+'</div><div class="muted">'+(tB?'spent of '+usd(tB,true)+' &middot; '+(tB-tS>=0?usd(round2(tB-tS))+' left':'over by '+usd(round2(tS-tB))):'spent so far. No budget set yet.')+'</div>'
     +(tB?'<div class="bar"><i style="width:'+Math.min(100,tS/tB*100).toFixed(1)+'%;background:'+(tS>tB?'var(--cherry)':'var(--brass)')+'"></i></div>':'')
+    +(incomeFor(ym)?'<div class="small" style="margin-top:8px;font-weight:700">'+(incomeFor(ym)-tS>=0?usd(round2(incomeFor(ym)-tS))+' of your '+usd(incomeFor(ym))+' income left':'Spent '+usd(round2(tS-incomeFor(ym)))+' more than your income')+'</div>':'<div class="small" style="margin-top:8px"><button class="btn sm quiet" data-act="edit-budget">Add your income</button></div>')
     +'<div class="small muted" style="margin-top:6px">'+chargeCount(ym)+' charge'+(chargeCount(ym)===1?'':'s')+' logged this month. Each one waters Clover.</div></div></section>';
   if(!hasAny()&&loaded) h+=starter();
   var wl=weekLeft(),ml=monthLeft(),nOver=overs.length;
@@ -814,7 +860,7 @@ function viewCats(){ var ym=ui.ym,cards='';
     cards+='<button class="dial" data-act="open-cat" data-cat="'+esc(c.id)+'">'+gauge(sp,b,c.color)+'<span class="nm">'+esc(c.name)+'</span><span class="num small">'+usd(sp)+(b?' of '+usd(b,true):'')+'</span>'+leftPill(sp,b)+'</button>' });
   return phead('Categories')
    +'<div class="row spread">'+monthBar()+'<div class="seg" role="group" aria-label="What the dials show"><button data-act="mode" data-mode="spent" aria-pressed="'+(ui.mode==='spent')+'">% spent</button><button data-act="mode" data-mode="left" aria-pressed="'+(ui.mode==='left')+'">% left</button></div></div>'
-   +'<div class="dials">'+cards+'</div>'
+   +incomeBar(ym)+'<div class="dials">'+cards+'</div>'
    +'<div class="row"><button class="btn primary" data-act="edit-budget">Edit budgets</button><span class="small muted">'+(S.overrides[ym]?'Budget is custom for this month.':'Budget repeats every month.')+' Tap a category for its year view.</span></div>' }
 function viewPay(){ var ym=ui.ym,tC=0,tS=0,bill='';
   S.cats.forEach(function(c){ var cs=cardSpentFor(TX,ym,c.id); tC+=cs; tS+=spentFor(TX,ym,c.id); if(cs!==0) bill+='<div class="li"><span class="sw" style="background:'+c.color+'"></span><span class="what">'+esc(c.name)+'</span><span class="amt">'+usd(cs)+'</span></div>' });
@@ -855,7 +901,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('sheet'
 function viewLeft(){ var ym=TODAY.slice(0,7),dim=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(),dleft=dim-(+TODAY.slice(8,10))+1,tl=0,tb=0,rows=[];
   S.cats.forEach(function(c){ var b=budgetFor(S,ym,c.id); if(!b) return; var sp=spentFor(TX,ym,c.id),l=round2(b-sp); tl+=l; tb+=b; rows.push({c:c,b:b,sp:sp,l:l}) });
   rows.sort(function(a,b){ return (a.l<0)!==(b.l<0)?(a.l<0?-1:1):a.l/a.b-b.l/b.b }); tl=round2(tl);
-  var h=phead('What&rsquo;s left in '+MN[+ym.slice(5,7)-1])+'<section class="plate riv"><div><div class="big">'+usd(tl)+'</div><div class="muted">'+(tb?'left of '+usd(tb,true)+' &middot; '+dleft+' day'+(dleft===1?'':'s')+' to go'+(tl>0?' &middot; about '+usd(round2(tl/dleft))+' a day':''):'Set your budgets to see what&rsquo;s left.')+'</div></div></section>';
+  var h=phead('What&rsquo;s left in '+MN[+ym.slice(5,7)-1])+incomeBar(ym)+'<section class="plate riv"><div><div class="big">'+usd(tl)+'</div><div class="muted">'+(tb?'left of '+usd(tb,true)+' &middot; '+dleft+' day'+(dleft===1?'':'s')+' to go'+(tl>0?' &middot; about '+usd(round2(tl/dleft))+' a day':''):'Set your budgets to see what&rsquo;s left.')+'</div></div></section>';
   if(rows.length){ h+='<section class="plate"><div class="list">';
     rows.forEach(function(r){ var pct=Math.max(0,Math.min(100,r.sp/r.b*100));
       h+='<div class="li" style="display:block"><div class="row spread"><span><span class="sw" style="background:'+r.c.color+';margin-right:8px"></span><strong>'+esc(r.c.name)+'</strong></span>'+(r.l<0?'<span class="pill over">Over by '+usd(-r.l)+'</span>':'<span class="amt">'+usd(r.l)+' left</span>')+'</div>'
@@ -934,11 +980,16 @@ function itemsPlate(c,ym){ var its=(S.items&&S.items[c.id])||[],m=TX[ym]||{},exp
     +'<div class="list">'+(rows||'<div class="li muted">Nothing listed yet.</div>')+'</div>'
     +'<div class="row" style="margin-top:12px"><input type="text" id="item-name" placeholder="Spotify" maxlength="40" aria-label="Expense name" style="flex:1 1 160px"><input type="number" id="item-amt" placeholder="5" min="0" step="0.01" inputmode="decimal" aria-label="Expected monthly amount, optional" style="width:110px"><button class="btn sm primary" data-act="item-add">Add expense</button></div>'
     +(ui.err?'<p class="err" style="margin-top:8px">'+esc(ui.err)+'</p>':'')+'</section>' }
-function startDraft(){ ui.draft={scope:S.overrides[ui.ym]?'month':'every',rows:S.cats.map(function(c){return {id:c.id,name:c.name,color:c.color,amt:String(budgetFor(S,ui.ym,c.id)||'')}})}; ui.err='' }
-function viewBudget(){ var d=ui.draft,h='<div class="row"><button class="iconbtn" data-act="go" data-view="cats" aria-label="Back to Categories">&#8249;</button></div><section class="plate riv"><h2>Budgets for '+ymLabel(ui.ym)+'</h2><p class="muted small" style="margin:4px 0 10px">Set a monthly amount for each category. Rename, add or remove categories here too.</p>';
+function startDraft(){ ui.draft={income:String(incomeFor(ui.ym)||''),scope:S.overrides[ui.ym]?'month':'every',rows:S.cats.map(function(c){return {id:c.id,name:c.name,color:c.color,amt:String(budgetFor(S,ui.ym,c.id)||'')}})}; ui.err='' }
+function draftTally(){ var d=ui.draft,inc=Number(d.income)||0,t=round2(d.rows.reduce(function(s,r){var v=Number(r.amt);return s+(isNaN(v)?0:v)},0));
+  if(!inc) return 'Budgeted '+usd(t)+'. Add your income to see what’s left to plan.';
+  var u=round2(inc-t); return 'Budgeted '+usd(t)+' of '+usd(inc)+' &middot; '+(u>0?usd(u)+' left to budget':u<0?'over your income by '+usd(-u):'every dollar is planned') }
+function viewBudget(){ var d=ui.draft,h='<div class="row"><button class="iconbtn" data-act="go" data-view="cats" aria-label="Back to Categories">&#8249;</button></div><section class="plate riv"><h2>Budgets for '+ymLabel(ui.ym)+'</h2><p class="muted small" style="margin:4px 0 10px">Set a monthly amount for each category. Rename, add or remove categories here too.</p>'
+    +'<label class="fld" style="margin-bottom:12px"><span>Monthly income (what you take home)</span><input type="number" id="b-inc" data-ch="binc" value="'+esc(d.income)+'" min="0" step="1" inputmode="decimal" placeholder="4000"></label>'
+    +'<p class="small" id="b-tally" style="font-weight:800;margin:0 0 12px">'+draftTally()+'</p>';
   d.rows.forEach(function(r,i){ h+='<div class="brow"><span class="sw" style="background:'+r.color+'"></span><input type="text" id="bn-'+esc(r.id)+'" data-ch="bname" data-i="'+i+'" value="'+esc(r.name)+'" aria-label="Category name" maxlength="30"><input type="number" id="ba-'+esc(r.id)+'" data-ch="bamt" data-i="'+i+'" value="'+esc(r.amt)+'" min="0" step="1" inputmode="decimal" placeholder="0" aria-label="Monthly budget for '+esc(r.name)+'"><button class="x" data-act="b-remove" data-i="'+i+'" aria-label="Remove '+esc(r.name)+'">&#10005;</button></div>' });
   h+='<div class="row" style="margin:8px 0 14px"><button class="btn sm quiet" data-act="b-add">Add category</button></div>'
-    +'<div class="radio" role="radiogroup" aria-label="When these amounts apply"><label><input type="radio" name="scope" id="sc-every" value="every" data-ch="scope"'+(d.scope==='every'?' checked':'')+'><span><strong>Repeat every month</strong><br><span class="muted small">Use these amounts for every month that has no custom budget.</span></span></label>'
+    +'<div class="radio" role="radiogroup" aria-label="When these amounts apply"><label><input type="radio" name="scope" id="sc-every" value="every" data-ch="scope"'+(d.scope==='every'?' checked':'')+'><span><strong>Repeat every month</strong><br><span class="muted small">Use this income and these amounts for every month that has no custom budget.</span></span></label>'
     +'<label><input type="radio" name="scope" id="sc-month" value="month" data-ch="scope"'+(d.scope==='month'?' checked':'')+'><span><strong>Only '+ymLabel(ui.ym)+'</strong><br><span class="muted small">Other months keep their repeating amounts.</span></span></label></div>'
     +(ui.err?'<p class="err" style="margin-top:10px">'+esc(ui.err)+'</p>':'')
     +'<div class="row" style="margin-top:14px"><button class="btn primary" data-act="b-save">Save budgets</button><button class="btn quiet" data-act="go" data-view="dash">Cancel</button></div></section>';
@@ -961,7 +1012,8 @@ function saveBudget(){ var d=ui.draft,names={},vals={},i;
   S.cats=d.rows.map(function(r){return {id:r.id,name:r.name.trim(),color:r.color}});
   for(var k in S.rules) if(!keep[S.rules[k]]) delete S.rules[k];
   for(var ic in S.items) if(!keep[ic]) delete S.items[ic];
-  if(d.scope==='every'){S.defaults=vals; delete S.overrides[ui.ym]} else S.overrides[ui.ym]=vals;
+  var inc=d.income===''?0:Number(d.income); if(isNaN(inc)||inc<0){ui.err='Enter an income of 0 or more.';return render()} inc=round2(inc); S.incomeOv=S.incomeOv||{};
+  if(d.scope==='every'){S.defaults=vals; delete S.overrides[ui.ym]; S.income=inc; delete S.incomeOv[ui.ym]} else { S.overrides[ui.ym]=vals; S.incomeOv[ui.ym]=inc }
   S.sampleBudgets=false; saveSettings(); Object.keys(touched).forEach(saveMonth);
   ui.view='dash';ui.draft=null;ui.err=''; render(); toast(d.scope==='every'?'Budgets saved for every month':'Budgets saved for '+ymLabel(ui.ym)) }
 function handleFile(file){ if(!file) return;
@@ -1062,7 +1114,8 @@ function setSplit(e){ var who=e.dataset.for,st=who==='add'?ui.add:ui.sp; if(!st)
 document.addEventListener('input',function(ev){ var e=ev.target,c=e.dataset&&e.dataset.ch;
   if(c==='add'){setAdd(e);return} if(c==='sp-c'||c==='sp-a'){setSplit(e);return}
   if(!ui.draft) return;
-  if(c==='bname') ui.draft.rows[+e.dataset.i].name=e.value; else if(c==='bamt') ui.draft.rows[+e.dataset.i].amt=e.value });
+  if(c==='bname') ui.draft.rows[+e.dataset.i].name=e.value; else if(c==='bamt') ui.draft.rows[+e.dataset.i].amt=e.value; else if(c==='binc') ui.draft.income=e.value;
+  if(c==='bamt'||c==='binc'){ var tl=$('b-tally'); if(tl) tl.innerHTML=draftTally() } });
 document.addEventListener('change',function(ev){ var e=ev.target,c=e.dataset&&e.dataset.ch;
   if(e.id==='file') handleFile(e.files[0]);
   else if(e.id==='restore-file') readBackup(e.files[0]);
@@ -1081,7 +1134,7 @@ document.addEventListener('dragover',function(ev){ev.preventDefault();var dz=$('
 document.addEventListener('dragleave',function(){var dz=$('drop');if(dz)dz.classList.remove('hot')});
 document.addEventListener('drop',function(ev){ev.preventDefault();var dz=$('drop');if(dz)dz.classList.remove('hot'); var f=ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files[0]; if(f) handleFile(f)});
 function closeCover(){var c=$('cover'); if(!c||c.hidden) return; c.classList.add('out'); setTimeout(function(){c.hidden=true},500); greet()}
-function greet(){ ui.greetUntil=Date.now()+2400; var w=document.querySelector('.clover .arm'); if(w){ w.classList.remove('wave'); void w.getBoundingClientRect(); w.classList.add('wave') } var bt=document.querySelector('.clover .bubble .who'); if(bt&&bt.nextSibling&&!/^ ?Hi there/.test(bt.nextSibling.textContent)) bt.insertAdjacentText('afterend',' Hi there!') }
+function greet(){ ui.greetUntil=Date.now()+2400; pickVerse(); if(ui.view==='dash'&&uid){ var ae=document.activeElement; if(!(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))) { render(); return } } var w=document.querySelector('.clover .arm'); if(w){ w.classList.remove('wave'); void w.getBoundingClientRect(); w.classList.add('wave') } }
 document.querySelectorAll('i[data-ic]').forEach(function(e){ e.outerHTML=IC[e.dataset.ic] }); $('logo').innerHTML=plantSVG(0.9,{label:'Bloom Budget'}); (function intro(){ var fr=[0.02,0.12,0.3,0.5,0.72,0.95],k=0,cp=$('cover-plant'),rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(rm){ cp.innerHTML=plantSVG(0.95); setTimeout(function(){closeCover()},900); return }
   cp.innerHTML=plantSVG(fr[0]); var t=setInterval(function(){ k++; if(k>=fr.length){ clearInterval(t); setTimeout(function(){closeCover()},650); return } cp.innerHTML=plantSVG(fr[k],{drops:k<fr.length-1}) },280) })();
