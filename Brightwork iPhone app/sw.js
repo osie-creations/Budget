@@ -1,6 +1,6 @@
 /* Brightwork: keeps the app on your device so it opens without internet, and shows Friday/Monday notifications.
    The page itself is fetched fresh whenever there's internet, so updates arrive on their own. */
-const VERSION='brightwork-2026-12-17c';
+const VERSION='bloom-2026-12-17d';
 const FILES=['./','index.html','supabase.js','manifest.webmanifest','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png',
  'fonts/baloo-2-latin-600-normal.woff2','fonts/baloo-2-latin-700-normal.woff2','fonts/nunito-latin-400-normal.woff2','fonts/nunito-latin-600-normal.woff2','fonts/nunito-latin-700-normal.woff2','fonts/nunito-latin-800-normal.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
@@ -14,7 +14,7 @@ self.addEventListener('fetch',e=>{
   e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req)));
 });
 self.addEventListener('push',e=>{
-  let m={title:'Brightwork',body:'',url:'./'}; try{ m=Object.assign(m,e.data.json()) }catch(_){ if(e.data) m.body=e.data.text() }
+  let m={title:'Bloom Budget',body:'',url:'./'}; try{ m=Object.assign(m,e.data.json()) }catch(_){ if(e.data) m.body=e.data.text() }
   e.waitUntil(self.registration.showNotification(m.title,{body:m.body,icon:'icons/icon-192.png',badge:'icons/icon-192.png',data:{url:m.url},tag:m.url}));
 });
 self.addEventListener('notificationclick',e=>{

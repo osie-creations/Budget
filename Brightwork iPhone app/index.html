@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Brightwork Budget</title>
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Brightwork"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bloom Budget</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bloom"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#7EC0EE" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#2A2452" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
 <style>@font-face{font-family:'Baloo 2';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/baloo-2-latin-600-normal.woff2) format('woff2')}
@@ -95,6 +95,30 @@ body #toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .opt{appearance:none;font:inherit;color:var(--ink);background:transparent;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-weight:800;font-size:14px;padding:6px 2px;border-radius:18px}
 .opt .bub{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;border:3px solid #2B2A28;color:#2B2A28;box-shadow:0 3px 0 #2B2A28}
 .opt small{display:block;font-weight:600;color:var(--muted);font-size:12px;margin-top:-4px}
+
+/* Clover: the plant character, standing on the sky above the money card */
+.clover{display:flex;align-items:center;gap:10px}
+.cl-plant{width:165px;flex:none;text-align:center}
+.cl-plant svg{width:100%;height:auto;overflow:visible;display:block}
+:root[data-theme="dark"] .cl-plant svg{filter:drop-shadow(0 0 10px rgba(255,236,214,.45))}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cl-plant svg{filter:drop-shadow(0 0 10px rgba(255,236,214,.45))} }
+.cl-name{display:inline-block;margin-top:2px;background:var(--panel);border:2.5px solid #2B2A28;border-radius:999px;padding:2px 12px;font-family:var(--display);font-weight:800;font-size:15px;color:var(--ink)}
+.cl-name span{font-weight:600;color:var(--muted);font-size:13px}
+.clover .bubble{flex:1;margin:0;border-radius:22px 22px 22px 6px}
+.arm{transform-box:view-box;transform-origin:84px 120px}
+.arm.wave{animation:wave 1.8s ease-in-out 1}
+@keyframes wave{0%,100%{transform:rotate(0)}12%,42%,72%{transform:rotate(-30deg)}27%,57%,87%{transform:rotate(12deg)}}
+.money .big{font-size:40px}
+.money .bar{margin-top:10px}
+/* opening sequence */
+#cover{background:linear-gradient(180deg,var(--sky-top),var(--sky-mid) 60%,var(--sky-low))!important;gap:6px!important}
+.cv-badge{width:min(60vw,250px);height:min(60vw,250px);flex:none;overflow:hidden;border-radius:50%;background:#F7F3EA;border:4px solid #2B2A28;box-shadow:0 8px 0 rgba(43,42,40,.25);display:grid;place-items:center;animation:pop .55s cubic-bezier(.3,1.6,.5,1) both}
+.cv-badge #cover-plant{width:72%!important}.cv-badge svg{width:100%!important;height:auto;display:block}
+#cover .nm{font-size:40px!important;font-weight:800!important;margin-top:16px;animation:rise .5s ease-out .45s both}
+#cover .tag{font-weight:700;color:var(--ink);opacity:.85;animation:rise .5s ease-out .75s both}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes rise{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){ .cv-badge,#cover .nm,#cover .tag,.arm.wave{animation:none} }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:16px;padding-block:20px 56px}
 .wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
@@ -237,12 +261,12 @@ svg .arc{transition:stroke-dasharray .5s ease}
 }
 </style>
 
-<div id="cover" data-act="cover"><div id="cover-plant" style="width:min(52vw,240px)"></div><div class="nm">Brightwork Budget</div></div>
+<div id="cover" data-act="cover" aria-label="Bloom Budget"><div class="cv-badge"><div id="cover-plant"></div></div><div class="nm">Bloom Budget</div><div class="tag">Grow your budget, one drop at a time</div></div>
 <div class="wrap">
   <header class="top">
     <div class="brand">
       <span class="cog" id="logo" aria-hidden="true"></span>
-      <h1>Brightwork Budget</h1>
+      <h1>Bloom Budget</h1>
     </div>
     <div class="row" style="gap:10px;align-items:center"><div class="status" id="status"><span class="dot wait"></span><span>Connecting</span></div><button class="iconbtn" data-act="go" data-view="settings" aria-label="Settings"><i data-ic="gear"></i></button></div>
   </header>
@@ -476,7 +500,7 @@ function boot(){
     setUser(session) },0) });
   sb.auth.getSession().then(function(r){ if(!r.data.session&&!uid){ ui.view='auth'; render(); setStatus('wait','Not signed in') } });
   window.addEventListener('online',flush);
-  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&uid){ applyHash(); loadAll(true) } });
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&uid){ applyHash(); loadAll(true); setTimeout(greet,300) } });
   window.addEventListener('hashchange',function(){ applyHash(); render() });
   render() }
 
@@ -488,9 +512,9 @@ function b64u(str){ var p='='.repeat((4-str.length%4)%4),b=atob((str+p).replace(
 function checkPush(){ if(!pushSupported()) return; navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){ var on=!!sub&&Notification.permission==='granted'; if(on!==!!ui.pushOn){ui.pushOn=on; if(ui.view==='dash'||ui.view==='settings') render()}
   if(sub&&uid) sb.from('push_subscriptions').upsert({user_id:uid,endpoint:sub.endpoint,sub:sub.toJSON()},{onConflict:'endpoint'}).then(function(){}) }).catch(function(){}) }
 function enablePush(){
-  if(!pushSupported()){ toast(isIOS&&!isStandalone()?'Add Brightwork to your Home Screen first, then open it from there to turn on notifications.':"This browser can't show notifications."); return }
+  if(!pushSupported()){ toast(isIOS&&!isStandalone()?'Add Bloom Budget to your Home Screen first, then open it from there to turn on notifications.':"This browser can't show notifications."); return }
   Notification.requestPermission().then(function(perm){
-    if(perm!=='granted'){ toast('Notifications are blocked. Allow them for Brightwork in your phone settings, then try again.'); return }
+    if(perm!=='granted'){ toast('Notifications are blocked. Allow them for Bloom Budget in your phone settings, then try again.'); return }
     return navigator.serviceWorker.ready
       .then(function(reg){ return reg.pushManager.getSubscription().then(function(x){ return x||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}) }) })
       .then(function(sub){ return sb.from('push_subscriptions').upsert({user_id:uid,endpoint:sub.endpoint,sub:sub.toJSON()},{onConflict:'endpoint'}) })
@@ -530,7 +554,7 @@ function viewReceipt(path){ if(!sb) return; var w=null; try{w=window.open('','_b
 
 /* the plant: a seed on the 1st that grows as the month's spending waters it */
 function monthFrac(ym){ var tS=0,tB=0; S.cats.forEach(function(c){tS+=spentFor(TX,ym,c.id);tB+=budgetFor(S,ym,c.id)}); return {s:round2(tS),b:tB,f:tB?tS/tB:(tS>0?0.3:0)} }
-function stageName(g){ return g>1?'Overwatered':g<0.04?'Seed':g<0.25?'Sprout':g<0.6?'Growing':g<0.85?'Budding':'In bloom' }
+function stageName(g){ return g>1?'Overwatered':g<0.04?'Seed':g<0.25?'Seedling':g<0.6?'Growing':g<0.85?'Budding':'In bloom' }
 function leafPath(z){ return 'M0 0C'+(z*.3).toFixed(1)+' '+(-z*.45).toFixed(1)+' '+(z*.8).toFixed(1)+' '+(-z*.45).toFixed(1)+' '+z.toFixed(1)+' 0C'+(z*.8).toFixed(1)+' '+(z*.45).toFixed(1)+' '+(z*.3).toFixed(1)+' '+(z*.45).toFixed(1)+' 0 0Z' }
 var OL='#2B2A28',SW=2.6;
 function leafAt(x,y,ang,z){ var c=(z*.55).toFixed(1),e=(z*.9).toFixed(1);
@@ -551,8 +575,10 @@ function plantSVG(g,o){ o=o||{}; var over=g>1,f=Math.max(0,Math.min(1,g)),H=over
       h+='<circle cx="60" cy="'+top.toFixed(1)+'" r="5.6" fill="var(--sun)"'+st+'/>' }
   }
   h+='</g></g>';
+  if(o.ground) h+='<ellipse cx="60" cy="143" rx="52" ry="7" fill="#8FBF6A"'+st+'/>';
   h+='<path d="M31 110H89L83.5 137Q82.5 142 77.5 142H42.5Q37.5 142 36.5 137Z" fill="var(--pot)"'+st+'/>';
   h+='<rect x="25" y="97" width="70" height="14" rx="3" fill="var(--pot-rim)"'+st+'/>';
+  if(o.arm) h+='<g class="arm'+(o.wave?' wave':'')+'"><path d="M84 120Q90 118 93 113" fill="none" stroke="'+OL+'" stroke-width="5.6" stroke-linecap="round"/><path d="M84 120Q90 118 93 113" fill="none" stroke="var(--leaf-d)" stroke-width="2" stroke-linecap="round"/>'+leafAt(93,113,-62,16)+'</g>';
   h+='<g class="pf-eyes"><circle cx="50" cy="122" r="3.4" fill="'+OL+'"/><circle cx="70" cy="122" r="3.4" fill="'+OL+'"/></g>';
   h+=over?'<path d="M55 132Q60 128 65 132" stroke="'+OL+'" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M88 103C91 108 92 111 88 113C84 111 85 108 88 103Z" fill="var(--water)"'+st.replace(SW,'1.8')+'/>'
         :'<path d="M56 127Q60 131.5 64 127" stroke="'+OL+'" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
@@ -608,15 +634,16 @@ function viewDash(){ var ym=ui.ym,tS=0,tB=0,tC=0,cards='',bill='';
   var overs=S.cats.filter(function(c){var b=budgetFor(S,ym,c.id);return b&&spentFor(TX,ym,c.id)>b}).map(function(c){return c.name}),say,btn='';
   var g=tB?tS/tB:0,mn=MN[+ym.slice(5,7)-1];
   if(ui.oldData) h+='<div class="banner"><span>Found '+ui.oldData.count+' charge'+(ui.oldData.count===1?'':'s')+' and your budgets saved on this device by the old app. Move them into your account?</span><span class="row"><button class="btn sm" data-act="old-yes">Move them</button><button class="btn sm quiet" data-act="old-no" style="background:transparent;color:inherit">Not now</button></span></div>';
-  if(!hasAny()) say="Hi, I'm Sprout. Every charge you log waters me. Add one as you spend, or snap a receipt.";
+  if(!hasAny()) say="I'm Clover. Every charge you log waters me. Tap + as you spend, or snap a receipt.";
   else if(pend.length){say=pend.length+' charge'+(pend.length===1?' needs':'s need')+' a category before I can drink '+(pend.length===1?'it':'them')+'.';btn='<button class="btn sm sun" data-act="go" data-view="review">Sort them</button>'}
   else if(overs.length) say="I'm a bit overwatered: "+(overs.length<=2?overs.join(' and ')+(overs.length===1?' is':' are'):overs.length+' categories are')+' over budget in '+mn+'.';
   else if(tB) say=g<0.04?'A fresh seed for '+mn+'. Log your first charge to water me.':"Growing nicely. "+usd(round2(tB-tS))+' left to spend in '+mn+'.';
   else say="Set your budgets so I know how big to grow.";
-  h+='<div class="robbie"><svg viewBox="-12 -22 144 168" aria-hidden="true"><use href="#sprout-mini"/></svg><div class="bubble"><span><span class="who">Sprout:</span> '+esc(say)+'</span>'+btn+'</div></div>';
-  h+='<section class="plate riv hero compact">'+monthBar()+'<div class="hrow"><div class="plantbox">'+plantSVG(g,{drops:justWatered()})+'<div class="stage">'+stageName(g)+'</div></div>'
-    +'<div class="hinfo"><div class="big">'+usd(tS)+'</div><div class="muted">'+(tB?'spent of '+usd(tB,true)+' &middot; '+(tB-tS>=0?usd(round2(tB-tS))+' left':'over by '+usd(round2(tS-tB))):'spent so far. No budget set yet.')+'</div>'
-    +'<div class="small muted" style="margin-top:4px">Watered '+chargeCount(ym)+' time'+(chargeCount(ym)===1?'':'s')+' this month.</div></div></div></section>';
+  var hi=Date.now()<(ui.greetUntil||0);
+  h+='<section class="clover" aria-label="Clover, your plant"><div class="cl-plant">'+plantSVG(g,{drops:justWatered(),arm:true,wave:hi,ground:true,label:'Clover, your plant: '+stageName(g)})+'<div class="cl-name">Clover <span>&middot; '+stageName(g)+'</span></div></div><div class="bubble"><span><span class="who">Clover:</span> '+(hi?'Hi there! ':'')+esc(say)+'</span>'+btn+'</div></section>';
+  h+='<section class="plate riv money">'+monthBar()+'<div style="margin-top:12px"><div class="big">'+usd(tS)+'</div><div class="muted">'+(tB?'spent of '+usd(tB,true)+' &middot; '+(tB-tS>=0?usd(round2(tB-tS))+' left':'over by '+usd(round2(tS-tB))):'spent so far. No budget set yet.')+'</div>'
+    +(tB?'<div class="bar"><i style="width:'+Math.min(100,tS/tB*100).toFixed(1)+'%;background:'+(tS>tB?'var(--cherry)':'var(--brass)')+'"></i></div>':'')
+    +'<div class="small muted" style="margin-top:6px">'+chargeCount(ym)+' charge'+(chargeCount(ym)===1?'':'s')+' logged this month. Each one waters Clover.</div></div></section>';
   if(!hasAny()&&loaded) h+=starter();
   var wl=weekLeft(),ml=monthLeft(),nOver=overs.length;
   h+='<div class="tiles">'
@@ -631,7 +658,7 @@ function viewDash(){ var ym=ui.ym,tS=0,tB=0,tC=0,cards='',bill='';
 function countCharges(T){var n=0; for(var ym in T) for(var id in T[ym]) if(!T[ym][id].x) n++; return n}
 function settingsPlate(){ var r=ui.reports=Object.assign({friday:true,monday:true},S.reports||{}),on=!!ui.pushOn;
   var h='<section class="plate"><h3>Notifications</h3><p class="muted small" style="margin:4px 0 10px">Friday 9am: what you spent this week and how to pay it, in rounds of 3. Monday 8am: what&rsquo;s left in each category this month.</p>';
-  if(isIOS&&!isStandalone()) h+='<p class="small" style="font-weight:700;margin-bottom:10px">On iPhone, add Brightwork to your Home Screen and open it from there to turn these on.</p>';
+  if(isIOS&&!isStandalone()) h+='<p class="small" style="font-weight:700;margin-bottom:10px">On iPhone, add Bloom Budget to your Home Screen and open it from there to turn these on.</p>';
   h+='<div class="row">'+(on?'<span class="pill ok">On for this device</span><button class="btn sm" data-act="push-test">Send a test</button><button class="btn sm quiet" data-act="push-off">Turn off</button>':'<button class="btn sm primary" data-act="push-on">Turn on notifications</button>')+'</div>'
    +'<div class="row" style="margin-top:10px"><label class="chk"><input type="checkbox" id="rep-fri" data-ch="rep" data-k="friday"'+(r.friday?' checked':'')+'> Friday spending</label><label class="chk"><input type="checkbox" id="rep-mon" data-ch="rep" data-k="monday"'+(r.monday?' checked':'')+'> Monday what&rsquo;s left</label></div></section>';
   return h+backupPlate()+'<section class="plate"><h3>Account</h3><p class="muted small" style="margin:4px 0 10px">Signed in as '+esc(ui.email||'')+'. Your charges sync between your iPhone and Mac.</p><button class="btn sm quiet" data-act="sign-out">Sign out</button></section>' }
@@ -640,7 +667,7 @@ function backupPlate(){ var r=ui.restore;
    +'<div class="row"><button class="btn sm" data-act="backup">Back up</button><button class="btn sm quiet" data-act="restore">Restore from a backup</button></div>'
    +(r?'<div class="spbox" style="margin-top:12px"><p style="font-weight:700">This backup is from '+esc(r.when)+' and has '+r.count+' charge'+(r.count===1?'':'s')+' and '+r.cats+' categories. Replace everything here with it?</p><div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="restore-yes">Replace everything</button><button class="btn sm quiet" data-act="restore-no">Cancel</button></div></div>':'')
    +'</section>' }
-function doBackup(){ var name='Brightwork backup '+TODAY+'.json',data=JSON.stringify({app:'brightwork-budget',v:1,saved:new Date().toISOString(),S:S,TX:TX});
+function doBackup(){ var name='Bloom Budget backup '+TODAY+'.json',data=JSON.stringify({app:'brightwork-budget',v:1,saved:new Date().toISOString(),S:S,TX:TX});
   var C=window.claude, viaClaude=C&&C.use?C.use('downloads'):Promise.resolve(null);
   viaClaude.then(function(dl){
     if(dl) return dl.save({filename:name,data:data}).then(function(){toast('Backup saved')},function(e){ if(!e||e.code!=='declined') toast("The backup couldn't be saved here.") });
@@ -651,7 +678,7 @@ function doBackup(){ var name='Brightwork backup '+TODAY+'.json',data=JSON.strin
     setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500); toast('Backup saved to your Downloads folder') }) }
 function readBackup(file){ if(!file) return; var fr=new FileReader();
   fr.onload=function(){ var o; try{o=JSON.parse(String(fr.result))}catch(e){o=null}
-    if(!o||o.app!=='brightwork-budget'||!o.S||!o.TX||!Array.isArray(o.S.cats)){toast("That file isn't a Brightwork Budget backup.");return}
+    if(!o||o.app!=='brightwork-budget'||!o.S||!o.TX||!Array.isArray(o.S.cats)){toast("That file isn't a Bloom Budget backup.");return}
     var w=o.saved?new Date(o.saved).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'an unknown date';
     ui.restore={data:o,when:w,count:countCharges(o.TX),cats:o.S.cats.length}; render(); var el=$('backup'); if(el) el.scrollIntoView({block:'center'}) };
   fr.onerror=function(){toast("That file couldn't be read.")}; fr.readAsText(file) }
@@ -974,10 +1001,13 @@ document.addEventListener('change',function(ev){ var e=ev.target,c=e.dataset&&e.
 document.addEventListener('dragover',function(ev){ev.preventDefault();var dz=$('drop');if(dz)dz.classList.add('hot')});
 document.addEventListener('dragleave',function(){var dz=$('drop');if(dz)dz.classList.remove('hot')});
 document.addEventListener('drop',function(ev){ev.preventDefault();var dz=$('drop');if(dz)dz.classList.remove('hot'); var f=ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files[0]; if(f) handleFile(f)});
-function closeCover(){var c=$('cover'); if(!c||c.hidden) return; c.classList.add('out'); setTimeout(function(){c.hidden=true},500)}
-document.querySelectorAll('i[data-ic]').forEach(function(e){ e.outerHTML=IC[e.dataset.ic] }); $('logo').innerHTML=plantSVG(0.9,{label:'Brightwork'}); $('cover-plant').innerHTML=plantSVG(0.04);
+function closeCover(){var c=$('cover'); if(!c||c.hidden) return; c.classList.add('out'); setTimeout(function(){c.hidden=true},500); greet()}
+function greet(){ ui.greetUntil=Date.now()+2400; var w=document.querySelector('.clover .arm'); if(w){ w.classList.remove('wave'); void w.getBoundingClientRect(); w.classList.add('wave') } var bt=document.querySelector('.clover .bubble .who'); if(bt&&bt.nextSibling&&!/^ ?Hi there/.test(bt.nextSibling.textContent)) bt.insertAdjacentText('afterend',' Hi there!') }
+document.querySelectorAll('i[data-ic]').forEach(function(e){ e.outerHTML=IC[e.dataset.ic] }); $('logo').innerHTML=plantSVG(0.9,{label:'Bloom Budget'}); (function intro(){ var fr=[0.02,0.12,0.3,0.5,0.72,0.95],k=0,cp=$('cover-plant'),rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(rm){ cp.innerHTML=plantSVG(0.95); setTimeout(function(){closeCover()},900); return }
+  cp.innerHTML=plantSVG(fr[0]); var t=setInterval(function(){ k++; if(k>=fr.length){ clearInterval(t); setTimeout(function(){closeCover()},650); return } cp.innerHTML=plantSVG(fr[k],{drops:k<fr.length-1}) },280) })();
 (function(){ var d=document.createElement('div'); d.innerHTML='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="sprout-mini">'+plantSVG(0.7).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</g></defs></svg>'; document.body.appendChild(d.firstChild) })();
-setTimeout(closeCover,1400);
+
 boot();
 })();
 </script>
