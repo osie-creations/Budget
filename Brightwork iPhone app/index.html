@@ -119,6 +119,11 @@ body #toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 @keyframes rise{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){ .cv-badge,#cover .nm,#cover .tag,.arm.wave{animation:none} }
+.lines{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:340px;overflow:auto;padding:2px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,150px);gap:8px;align-items:center;padding:6px 8px;border-radius:14px;background:var(--panel2)}
+.lrow .ln{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lrow .la{font-family:var(--num);font-weight:800}
+.lrow select{min-height:36px;padding:4px 6px;font-size:14px;width:100%}
+@media (max-width:420px){.lrow{grid-template-columns:minmax(0,1fr) auto}.lrow select{grid-column:1/-1}}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:16px;padding-block:20px 56px}
 .wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
@@ -576,7 +581,8 @@ function scanReceipt(file){ if(!file) return; if(!sb||!uid){ toast('Sign in firs
     if(d.merchant) f.n=String(d.merchant).slice(0,60); if(d.total!=null&&!isNaN(Number(d.total))) f.a=String(Number(d.total));
     if(d.date&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)) f.d=d.date; if(d.category&&catById(d.category)){f.c=d.category;f.picked=true}
     if(d.note) f.nt=String(d.note).slice(0,120); if(d.currency==='ARS') f.cur='ARS';
-    render(); toast('Receipt read. Check the details, then tap Add charge.') })
+    f.lines=null; if(Array.isArray(d.lines)&&d.lines.length&&Number(f.a)>0){ f.lines=d.lines.map(function(l){ return {n:String(l.name||'Item'),a:Number(l.price)||0,c:(l.category&&catById(l.category))?l.category:(f.c||'')} }); linesToRows(f) }
+    render(); toast(f.split?'Receipt read and split by category. Check the items, then tap Add charge.':'Receipt read. Check the details, then tap Add charge.') })
   .catch(function(){ f.scanning=false; render(); toast(navigator.onLine===false?"You're offline, so the receipt can't be read. Fill in the details by hand.":"Couldn't upload that receipt. Fill in the details by hand.") }) }
 function viewReceipt(path){ if(!sb) return; var w=null; try{w=window.open('','_blank')}catch(e){}
   sb.storage.from('receipts').createSignedUrl(path,600).then(function(r){ if(r.error) throw r.error; if(w) w.location=r.data.signedUrl; else location.href=r.data.signedUrl })
@@ -739,6 +745,19 @@ function readSplit(st,total,cur){ var parts=[];
 function manualList(){ var gs={};
   for(var ym in TX) for(var id in TX[ym]){var t=TX[ym][id]; if(t.src!=='manual') continue; var k=t.g||id; var G=gs[k]||(gs[k]={g:k,ym:ym,d:t.d,n:t.n,tot:0,ars:0,cats:[],pm:t.pm,mt:t.mt,r:t.r,nt:t.nt}); G.tot=round2(G.tot+t.a); if(t.o) G.ars=round2(G.ars+t.o.amt); var c=catById(t.c); if(c&&G.cats.indexOf(c.name)<0) G.cats.push(c.name)}
   return Object.keys(gs).map(function(k){return gs[k]}).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:(a.g<b.g?1:-1)}).slice(0,10) }
+
+/* receipt line items -> split rows (tax and fees shared in proportion) */
+function linesToRows(f){ var tot=Number(f.a)||0,sum=0,g={},order=[];
+  f.lines.forEach(function(l){ sum+=l.a; var k=l.c||''; if(!(k in g)){g[k]=0;order.push(k)} g[k]+=l.a });
+  sum=round2(sum); f.extra=round2(tot-sum); if(!(sum>0)||!(tot>0)) return;
+  var rows=order.map(function(k){ return {c:k,a:round2(tot*g[k]/sum)} }),big=0;
+  rows.forEach(function(r,i){ if(r.a>rows[big].a) big=i }); rows[big].a=round2(rows[big].a+round2(tot-rows.reduce(function(s,r){return s+r.a},0)));
+  if(rows.length>=2){ f.split=true; f.rows=rows.map(function(r){return {c:r.c,a:r.a.toFixed(2)}}) } else { f.split=false; if(rows[0].c){ f.c=rows[0].c; f.picked=true } } }
+function linesBox(f){ var cur=f.cur, h='<div class="fld" style="margin-top:14px"><span>Items on this receipt &middot; change any category and the split updates</span><div class="lines">';
+  f.lines.forEach(function(l,i){ h+='<div class="lrow"><span class="ln">'+esc(l.n)+'</span><span class="la">'+inCur(l.a,cur)+'</span><select data-ch="line" data-i="'+i+'" aria-label="Category for '+esc(l.n)+'">'+catOptions(l.c,!l.c)+'</select></div>' });
+  if(f.extra) h+='<p class="small muted" style="margin:6px 2px 0">'+(f.extra>0?'Tax and fees':'Savings')+' of '+inCur(Math.abs(f.extra),cur)+' '+(f.extra>0?'are':'is')+' shared across the categories by how much each one spent.</p>';
+  return h+'</div></div>' }
+function setLine(e){ var f=ui.add; if(!f||!f.lines) return; var l=f.lines[+e.dataset.i]; if(!l) return; l.c=e.value; linesToRows(f); render() }
 function viewAdd(){ var f=ui.add||(ui.add=blankAdd()),tot=Number(f.a);
   var h='<div class="row"><button class="iconbtn" data-act="go" data-view="dash" aria-label="Back to Home">&#8249;</button></div>'
    +'<section class="plate riv"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="flex:1;min-width:0"><h2>Add a charge</h2><p class="muted small" style="margin:4px 0 14px">Log it right after you buy it. If you later upload a Capital One file, the matching card charge is recognised so it isn&rsquo;t counted twice.</p></div><div style="width:76px;flex:none">'+plantFor(TODAY.slice(0,7))+'</div></div>'
@@ -752,6 +771,7 @@ function viewAdd(){ var f=ui.add||(ui.add=blankAdd()),tot=Number(f.a);
    +'<label class="fld"><span>Paid with</span><select id="add-pm" data-ch="add" data-k="pm"><option value="card"'+(f.pm!=='other'?' selected':'')+'>Capital One card</option><option value="other"'+(f.pm==='other'?' selected':'')+'>Cash or another card</option></select></label>'
    +(f.split?'':'<label class="fld"><span>Category</span><select id="add-c" data-ch="add" data-k="c">'+catOptions(f.c,!f.c)+'</select></label>')+'</div>'
    +(f.cur==='ARS'?'<p class="small" style="font-weight:800;margin-top:10px" id="add-conv">'+esc(convText(f))+'</p>':'')
+   +(f.lines&&f.lines.length?linesBox(f):'')
    +(f.split?'<div class="fld" style="margin-top:12px"><span>Split across categories'+(f.cur==='ARS'?' (in pesos)':'')+'</span>'+splitEditor(f,'add',tot,f.cur)+'</div>':'')
    +'<div class="row spread" style="margin-top:14px"><label class="chk"><input type="checkbox" id="add-r" data-ch="add" data-k="refund"'+(f.refund?' checked':'')+'> This is a refund</label><button class="btn sm quiet" data-act="add-split">'+(f.split?'Use one category':'Split across categories')+'</button></div>'
    +(ui.err?'<p class="err" style="margin-top:10px">'+esc(ui.err)+'</p>':'')
@@ -1019,6 +1039,7 @@ document.addEventListener('change',function(ev){ var e=ev.target,c=e.dataset&&e.
   if(e.id==='file') handleFile(e.files[0]);
   else if(e.id==='restore-file') readBackup(e.files[0]);
   else if(c==='add') setAdd(e);
+  else if(c==='line') setLine(e);
   else if(c==='sp-c'||c==='sp-a') setSplit(e);
   else if(e.id==='receipt-file') scanReceipt(e.files[0]);
   else if(c==='rep'){ S.reports=Object.assign({friday:true,monday:true},S.reports||{}); S.reports[e.dataset.k]=e.checked; saveSettings() }
