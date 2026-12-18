@@ -142,6 +142,15 @@ body #toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 @media (max-width:560px){ .clover{align-items:flex-start} .cl-plant{width:128px} }
 .dial.grp{border-width:2px!important}
 .brow .bgrp{grid-column:2/-1;min-height:36px;font-size:14px;padding:4px 8px}
+.gwrap{position:relative;display:block;width:118px;max-width:100%}
+.gwrap>svg{display:block}
+.dial.grp .gwrap>svg text{display:none}
+.toon{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%)}
+.toon svg{width:100%!important;height:100%;display:block}
+.dial.grp:hover .toon{animation:bob .6s ease-in-out}
+@keyframes bob{50%{transform:translate(-50%,-58%) rotate(-4deg)}}
+.ptoon{display:inline-block;width:42px;height:42px;vertical-align:-8px;margin-right:8px}.ptoon svg{width:100%;height:100%}
+@media (prefers-reduced-motion: reduce){ .dial.grp:hover .toon{animation:none} }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:16px;padding-block:20px 56px}
 .wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
@@ -865,14 +874,30 @@ function ensureGroups(){ if(S.groups) return; var used={},G=[];
     if(ids.length) G.push({id:'g'+i,name:d[0],cats:ids}) });
   S.groups=G; if(loaded) saveSettings() }
 function groupOf(cid){ var g=(S.groups||[]).filter(function(g){return g.cats.indexOf(cid)>=0})[0]; return g||null }
+
+/* cute group characters, drawn like Clover: thick outline, flat soft colors, dot eyes */
+var TOON=(function(){ var O='#2B2A28',st=' stroke="'+O+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
+  function face(x1,x2,y,sy){ return '<circle cx="'+x1+'" cy="'+y+'" r="2.5" fill="'+O+'"/><circle cx="'+x2+'" cy="'+y+'" r="2.5" fill="'+O+'"/><path d="M'+((x1+x2)/2-3.5)+' '+sy+'q3.5 3.6 7 0" fill="none" stroke="'+O+'" stroke-width="2.1" stroke-linecap="round"/>' }
+  function svg(b){ return '<svg viewBox="0 0 64 64" aria-hidden="true">'+b+'</svg>' }
+  return {
+   apple:svg('<path d="M32 18q1-6 4-9" fill="none"'+st+'/><ellipse cx="41" cy="11" rx="6" ry="3.2" fill="#9DB97E" transform="rotate(-25 41 11)"'+st+'/><path d="M32 19c-6-5-21-4-22 10-1 13 9 26 17 25 2 0 3-1 5-1s3 1 5 1c8 1 18-12 17-25-1-14-16-15-22-10z" fill="#E0837A"'+st+'/>'+face(25,39,35,41)),
+   bottle:svg('<rect x="22" y="11" width="16" height="6" rx="3" fill="#F2C66B"'+st+'/><path d="M38 14h8v4" fill="none"'+st+'/><rect x="27" y="17" width="10" height="9" fill="#F7F3EA"'+st+'/><rect x="16" y="25" width="32" height="31" rx="9" fill="#93AFB8"'+st+'/><circle cx="52" cy="26" r="3" fill="#F7F3EA"'+st.replace('2.6','1.8')+'/><circle cx="56" cy="34" r="2" fill="#F7F3EA"'+st.replace('2.6','1.6')+'/>'+face(26,38,39,45)),
+   envelope:svg('<rect x="9" y="17" width="46" height="33" rx="5" fill="#F3E3C3"'+st+'/><path d="M10 20l22 15 22-15" fill="none"'+st+'/>'+face(24,40,41,45)),
+   gift:svg('<path d="M26 19c-8-9-14-2-8 1M38 19c8-9 14-2 8 1" fill="none"'+st+'/><rect x="12" y="28" width="40" height="26" rx="3" fill="#E9A6A1"'+st+'/><rect x="9" y="20" width="46" height="9" rx="3" fill="#E9A6A1"'+st+'/><rect x="29" y="20" width="6" height="34" fill="#F2C66B"'+st+'/>'+face(21,43,38,44)),
+   pig:svg('<circle cx="32" cy="8" r="5" fill="#F2C66B"'+st+'/><path d="M17 23l-3-10 10 5M47 23l3-10-10 5" fill="#F4B9B2"'+st+'/><ellipse cx="32" cy="36" rx="20" ry="18" fill="#F4B9B2"'+st+'/><path d="M27 19h10" fill="none"'+st+'/><ellipse cx="32" cy="42" rx="7.5" ry="5.5" fill="#EE9F97"'+st+'/><circle cx="29.5" cy="42" r="1.4" fill="'+O+'"/><circle cx="34.5" cy="42" r="1.4" fill="'+O+'"/><circle cx="24" cy="32" r="2.5" fill="'+O+'"/><circle cx="40" cy="32" r="2.5" fill="'+O+'"/>'),
+   heart:svg('<path d="M32 55C14 43 7 33 11 23c4-9 16-10 21-1 5-9 17-8 21 1 4 10-3 20-21 32z" fill="#E9A6A1"'+st+'/>'+face(25,39,31,37)),
+   star:svg('<path d="M32 7l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 24l16-2z" fill="#F2C66B"'+st+'/>'+face(26,38,30,36))} })();
+function toonFor(name){ var n=String(name).toLowerCase();
+  return /food|grocer|eat|meal|dining|restaurant/.test(n)?'apple':/every|toilet|home|house|suppl|cloth|personal|care|health|exercise/.test(n)?'bottle':/bill|util|rent|fee|insur|phone|subscr/.test(n)?'envelope':/fun|gift|play|treat|enjoy|hobby/.test(n)?'gift':/sav|fund|car|travel|trip|goal|emergenc/.test(n)?'pig':/giv|church|tith|bless|charit|offer/.test(n)?'heart':'star' }
 function groupDial(g,ym){ var sp=0,b=0,cs=g.cats.map(catById).filter(Boolean); cs.forEach(function(c){sp+=spentFor(TX,ym,c.id);b+=budgetFor(S,ym,c.id)}); sp=round2(sp);
   var col=cs[0]?cs[0].color:'#8FD16E';
-  return '<button class="dial grp" data-act="open-group" data-g="'+esc(g.id)+'">'+gauge(sp,b,col)+'<span class="nm">'+esc(g.name)+' <span aria-hidden="true">&#8250;</span></span><span class="small muted" style="font-weight:700">'+esc(cs.map(function(c){return c.name}).join(' · '))+'</span><span class="num small">'+usd(sp)+(b?' of '+usd(b,true):'')+'</span>'+leftPill(sp,b)+'</button>' }
+  var pct=!b?'No budget yet':ui.mode==='left'?(sp>b?'0% left':Math.round((1-sp/b)*100)+'% left'):Math.round(sp/b*100)+'% spent';
+  return '<button class="dial grp" data-act="open-group" data-g="'+esc(g.id)+'"><span class="gwrap">'+gauge(sp,b,col)+'<span class="toon">'+TOON[toonFor(g.name)]+'</span></span><span class="small" style="font-weight:800;margin-top:-2px">'+pct+'</span><span class="nm">'+esc(g.name)+' <span aria-hidden="true">&#8250;</span></span><span class="small muted" style="font-weight:700">'+esc(cs.map(function(c){return c.name}).join(' · '))+'</span><span class="num small">'+usd(sp)+(b?' of '+usd(b,true):'')+'</span>'+leftPill(sp,b)+'</button>' }
 function catDial(c,ym){ var sp=spentFor(TX,ym,c.id),b=budgetFor(S,ym,c.id);
   return '<button class="dial" data-act="open-cat" data-cat="'+esc(c.id)+'">'+gauge(sp,b,c.color)+'<span class="nm">'+esc(c.name)+'</span><span class="num small">'+usd(sp)+(b?' of '+usd(b,true):'')+'</span>'+leftPill(sp,b)+'</button>' }
 function viewGroup(){ ensureGroups(); var g=(S.groups||[]).filter(function(x){return x.id===ui.group})[0]; if(!g){ ui.view='cats'; return viewCats() }
   var ym=ui.ym,sp=0,b=0,cards=''; g.cats.map(catById).filter(Boolean).forEach(function(c){ sp+=spentFor(TX,ym,c.id); b+=budgetFor(S,ym,c.id); cards+=catDial(c,ym) }); sp=round2(sp);
-  return phead(esc(g.name),'cats')+monthBar()
+  return phead('<span class="ptoon">'+TOON[toonFor(g.name)]+'</span>'+esc(g.name),'cats')+monthBar()
    +'<section class="plate riv"><div class="big">'+usd(sp)+'</div><div class="muted">'+(b?'spent of '+usd(b,true)+' &middot; '+(b-sp>=0?usd(round2(b-sp))+' left':'over by '+usd(round2(sp-b))):'spent this month')+'</div>'
    +(b?'<div class="bar" style="margin-top:10px"><i style="width:'+Math.min(100,sp/b*100).toFixed(1)+'%;background:'+(sp>b?'var(--cherry)':'var(--brass)')+'"></i></div>':'')+'</section>'
    +'<div class="dials">'+cards+'</div><div class="row"><button class="btn quiet" data-act="edit-budget">Edit budgets and groups</button><span class="small muted">Tap a category for its year view.</span></div>' }

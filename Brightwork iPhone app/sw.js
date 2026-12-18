@@ -1,6 +1,6 @@
 /* Brightwork: keeps the app on your device so it opens without internet, and shows Friday/Monday notifications.
    The page itself is fetched fresh whenever there's internet, so updates arrive on their own. */
-const VERSION='bloom-2026-12-18d';
+const VERSION='bloom-2026-12-18e';
 const FILES=['./','index.html','supabase.js','manifest.webmanifest','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png',
  'fonts/baloo-2-latin-600-normal.woff2','fonts/baloo-2-latin-700-normal.woff2','fonts/nunito-latin-400-normal.woff2','fonts/nunito-latin-600-normal.woff2','fonts/nunito-latin-700-normal.woff2','fonts/nunito-latin-800-normal.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
