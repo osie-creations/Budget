@@ -258,7 +258,37 @@ svg .arc{transition:stroke-dasharray .5s ease}
 #cover .nm{font-family:var(--display);font-weight:700;font-size:30px;color:var(--ink)}
 #cover.out{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion: reduce){ #cover{transition:none} }
-}
+
+/* ===== Liquid Glass: frosted see-through panels, yellow / light green / white accents ===== */
+:root{--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.6);--line:rgba(255,255,255,.75);--brass-hi:rgba(255,255,255,.85);--track:rgba(255,255,255,.55);
+  --brass:#8FD16E;--brass-ink:#3D7A2C;--teal:#CFF0B4;--ink:#1C2620;--muted:#4C5B53;--y:#FFD95A;--g:#C8EFA8;--w:#FFFFFF;
+  --glass-shadow:0 10px 30px rgba(28,58,92,.14),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--panel:rgba(255,255,255,.13);--panel2:rgba(255,255,255,.22);--line:rgba(255,255,255,.3);--brass-hi:rgba(255,255,255,.38);--track:rgba(255,255,255,.2);
+  --brass:#B9EB92;--brass-ink:#DDF7C6;--teal:#C8EFA8;--ink:#FFFFFF;--muted:rgba(255,255,255,.8);--glass-shadow:0 12px 34px rgba(20,8,40,.3),inset 0 1px 0 rgba(255,255,255,.35)} }
+:root[data-theme="dark"]{--panel:rgba(255,255,255,.13);--panel2:rgba(255,255,255,.22);--line:rgba(255,255,255,.3);--brass-hi:rgba(255,255,255,.38);--track:rgba(255,255,255,.2);
+  --brass:#B9EB92;--brass-ink:#DDF7C6;--teal:#C8EFA8;--ink:#FFFFFF;--muted:rgba(255,255,255,.8);--glass-shadow:0 12px 34px rgba(20,8,40,.3),inset 0 1px 0 rgba(255,255,255,.35)}
+.plate,.tile,.bubble,.dial,#tabs,#sheet .pan,.cl-name,.iconbtn,.btn,.seg,.drop,.note,select,input[type=text],input[type=number],input[type=date],input[type=email],input[type=password]{
+  background:var(--panel)!important;-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  border:1.5px solid var(--line)!important;box-shadow:var(--glass-shadow)!important;color:var(--ink)}
+.tile:active,.btn:active{transform:translateY(1px) scale(.99)}
+.btn.primary,.btn.sun,#tabs .plus,.banner .btn{background:var(--y)!important;color:#1C2620!important;border:1.5px solid rgba(255,255,255,.9)!important;box-shadow:0 6px 18px rgba(200,150,0,.25),inset 0 1px 0 rgba(255,255,255,.8)!important}
+.seg button[aria-pressed=true]{background:var(--w);color:#1C2620}
+#tabs button[aria-current=true]{background:rgba(255,255,255,.55)}
+:root[data-theme="dark"] #tabs button[aria-current=true]{background:rgba(255,255,255,.2)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #tabs button[aria-current=true]{background:rgba(255,255,255,.2)} }
+#tabs .plus{margin-top:-24px}
+.banner{background:rgba(255,217,90,.75)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1.5px solid rgba(255,255,255,.8)!important;color:#1C2620!important}
+.tile .ic,.opt .bub{border:1.5px solid rgba(255,255,255,.9)!important;color:#1C2620!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px rgba(0,0,0,.08)!important}
+.pill{background:rgba(255,255,255,.6);color:#1C2620}
+.pill.ok{background:var(--g);color:#1C2620}
+#sheet{background:rgba(20,18,35,.25)}
+#sheet .pan{border-bottom:0!important}
+.cl-name{border:1.5px solid rgba(255,255,255,.85)!important}
+.cl-name span{color:var(--muted)}
+.bar{background:var(--track)!important}
+.dial .arc{stroke-linecap:round}
+.stepper button{background:var(--panel)!important;border:1.5px solid var(--line)!important;color:var(--ink)!important;box-shadow:var(--glass-shadow)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#toast{background:rgba(28,38,32,.82)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#fff!important}
 </style>
 
 <div id="cover" data-act="cover" aria-label="Bloom Budget"><div class="cv-badge"><div id="cover-plant"></div></div><div class="nm">Bloom Budget</div><div class="tag">Grow your budget, one drop at a time</div></div>
@@ -279,9 +309,9 @@ svg .arc{transition:stroke-dasharray .5s ease}
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <nav id="tabs" aria-label="Main"><button id="tab-home" data-act="go" data-view="dash"><i data-ic="home"></i><span>Home</span></button><button id="tab-week" data-act="go" data-view="week"><i data-ic="week"></i><span>Week</span></button><button id="tab-add" class="plus" data-act="sheet" aria-label="Add a charge"><i data-ic="plus"></i></button><button id="tab-left" data-act="go" data-view="left"><i data-ic="left"></i><span>Left</span></button><button id="tab-sort" data-act="go" data-view="review"><span>Sort</span></button></nav>
 <div id="sheet" hidden data-act="sheet-close"><div class="pan" role="dialog" aria-modal="true" aria-label="Add a charge" data-act="noop"><div class="grab"></div><p class="sheet-t">Water your plant</p><div class="opts">
-<button class="opt" data-act="add-open"><span class="bub" style="background:#CFE3B5"><i data-ic="pen"></i></span>Type it in<small>10 seconds</small></button>
-<button class="opt" data-act="scan"><span class="bub" style="background:#BFD9EC"><i data-ic="cam"></i></span>Scan receipt<small>AI reads it</small></button>
-<button class="opt" data-act="upload"><span class="bub" style="background:#F3D9A6"><i data-ic="file"></i></span>Statement<small>Capital One file</small></button>
+<button class="opt" data-act="add-open"><span class="bub" style="background:var(--g)"><i data-ic="pen"></i></span>Type it in<small>10 seconds</small></button>
+<button class="opt" data-act="scan"><span class="bub" style="background:var(--w)"><i data-ic="cam"></i></span>Scan receipt<small>AI reads it</small></button>
+<button class="opt" data-act="upload"><span class="bub" style="background:var(--y)"><i data-ic="file"></i></span>Statement<small>Capital One file</small></button>
 </div></div></div>
 
 <script src="supabase.js"></script>
@@ -647,12 +677,12 @@ function viewDash(){ var ym=ui.ym,tS=0,tB=0,tC=0,cards='',bill='';
   if(!hasAny()&&loaded) h+=starter();
   var wl=weekLeft(),ml=monthLeft(),nOver=overs.length;
   h+='<div class="tiles">'
-    +tile('week','week','#BFD9EC','This week',usd(wl.left),wl.total?(wl.left?'to pay, in rounds of 3':'All paid. Nice.'):'Nothing logged yet')
-    +tile('left','left','#CFE3B5','What&rsquo;s left',usd(ml.left),ml.budget?'about '+usd(Math.max(0,round2(ml.left/ml.days)))+' a day &middot; '+ml.days+' days to go':'Set budgets first')
-    +tile('cats','cats','#F3D9A6','Categories',S.cats.length+' budgets',nOver?nOver+' over budget':'All on track')
-    +tile('review','sort','#F2C3BE','Sort',pend.length?pend.length+' to sort':'All sorted',pend.length?'need a category':'Nothing waiting')
-    +tile('pay','pay','#D9CDEB','Pay by the 3rd','', usd(tC)+' on the card for '+ymLabel(ym)+', split by category',' wide')
-    +tile('settings','gear','#E4E1D8','Settings','','Notifications, backup, account',' wide')
+    +tile('week','week','var(--y)','This week',usd(wl.left),wl.total?(wl.left?'to pay, in rounds of 3':'All paid. Nice.'):'Nothing logged yet')
+    +tile('left','left','var(--g)','What&rsquo;s left',usd(ml.left),ml.budget?'about '+usd(Math.max(0,round2(ml.left/ml.days)))+' a day &middot; '+ml.days+' days to go':'Set budgets first')
+    +tile('cats','cats','var(--w)','Categories',S.cats.length+' budgets',nOver?nOver+' over budget':'All on track')
+    +tile('review','sort','var(--y)','Sort',pend.length?pend.length+' to sort':'All sorted',pend.length?'need a category':'Nothing waiting')
+    +tile('pay','pay','var(--g)','Pay by the 3rd','', usd(tC)+' on the card for '+ymLabel(ym)+', split by category',' wide')
+    +tile('settings','gear','var(--w)','Settings','','Notifications, backup, account',' wide')
     +'</div>';
   return h }
 function countCharges(T){var n=0; for(var ym in T) for(var id in T[ym]) if(!T[ym][id].x) n++; return n}
