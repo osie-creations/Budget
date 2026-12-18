@@ -140,6 +140,8 @@ body #toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .ileg .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .ileg .dot.ln{width:3px;height:12px;border-radius:2px;background:var(--ink)}
 @media (max-width:560px){ .clover{align-items:flex-start} .cl-plant{width:128px} }
+.dial.grp{border-width:2px!important}
+.brow .bgrp{grid-column:2/-1;min-height:36px;font-size:14px;padding:4px 8px}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:16px;padding-block:20px 56px}
 .wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
@@ -855,13 +857,32 @@ function viewWeek(){ var ws=ui.ws||(ui.ws=weekStartOf(addD(TODAY,-1))),W=weekDat
   if(!W.list.length&&!W.uns) h+='<section class="drop"><div style="width:110px">'+plantSVG(0.02)+'</div><p>Nothing logged for this week yet.</p><button class="btn primary" data-act="add-open">Add a charge</button></section>';
   return h }
 
-function viewCats(){ var ym=ui.ym,cards='';
-  S.cats.forEach(function(c){ var sp=spentFor(TX,ym,c.id),b=budgetFor(S,ym,c.id);
-    cards+='<button class="dial" data-act="open-cat" data-cat="'+esc(c.id)+'">'+gauge(sp,b,c.color)+'<span class="nm">'+esc(c.name)+'</span><span class="num small">'+usd(sp)+(b?' of '+usd(b,true):'')+'</span>'+leftPill(sp,b)+'</button>' });
+
+/* ---------- category groups (e.g. Food = Groceries + Eating Out) ---------- */
+var DEFAULT_GROUPS=[['Food',['groceries','eating out']],['Everyday',['toiletries','clothes','exercise','supplies']],['Bills',['bills']],['Fun & Gifts',['fun','fun money','gifts']],['Savings funds',['car','travel']],['Giving',['blessings','giving']]];
+function ensureGroups(){ if(S.groups) return; var used={},G=[];
+  DEFAULT_GROUPS.forEach(function(d,i){ var ids=S.cats.filter(function(c){ if(used[c.id]) return false; var k=(c.id+' '+c.name).toLowerCase(); return d[1].some(function(w){return new RegExp('\\b'+w+'\\b').test(k)}) }).map(function(c){used[c.id]=1;return c.id});
+    if(ids.length) G.push({id:'g'+i,name:d[0],cats:ids}) });
+  S.groups=G; if(loaded) saveSettings() }
+function groupOf(cid){ var g=(S.groups||[]).filter(function(g){return g.cats.indexOf(cid)>=0})[0]; return g||null }
+function groupDial(g,ym){ var sp=0,b=0,cs=g.cats.map(catById).filter(Boolean); cs.forEach(function(c){sp+=spentFor(TX,ym,c.id);b+=budgetFor(S,ym,c.id)}); sp=round2(sp);
+  var col=cs[0]?cs[0].color:'#8FD16E';
+  return '<button class="dial grp" data-act="open-group" data-g="'+esc(g.id)+'">'+gauge(sp,b,col)+'<span class="nm">'+esc(g.name)+' <span aria-hidden="true">&#8250;</span></span><span class="small muted" style="font-weight:700">'+esc(cs.map(function(c){return c.name}).join(' · '))+'</span><span class="num small">'+usd(sp)+(b?' of '+usd(b,true):'')+'</span>'+leftPill(sp,b)+'</button>' }
+function catDial(c,ym){ var sp=spentFor(TX,ym,c.id),b=budgetFor(S,ym,c.id);
+  return '<button class="dial" data-act="open-cat" data-cat="'+esc(c.id)+'">'+gauge(sp,b,c.color)+'<span class="nm">'+esc(c.name)+'</span><span class="num small">'+usd(sp)+(b?' of '+usd(b,true):'')+'</span>'+leftPill(sp,b)+'</button>' }
+function viewGroup(){ ensureGroups(); var g=(S.groups||[]).filter(function(x){return x.id===ui.group})[0]; if(!g){ ui.view='cats'; return viewCats() }
+  var ym=ui.ym,sp=0,b=0,cards=''; g.cats.map(catById).filter(Boolean).forEach(function(c){ sp+=spentFor(TX,ym,c.id); b+=budgetFor(S,ym,c.id); cards+=catDial(c,ym) }); sp=round2(sp);
+  return phead(esc(g.name),'cats')+monthBar()
+   +'<section class="plate riv"><div class="big">'+usd(sp)+'</div><div class="muted">'+(b?'spent of '+usd(b,true)+' &middot; '+(b-sp>=0?usd(round2(b-sp))+' left':'over by '+usd(round2(sp-b))):'spent this month')+'</div>'
+   +(b?'<div class="bar" style="margin-top:10px"><i style="width:'+Math.min(100,sp/b*100).toFixed(1)+'%;background:'+(sp>b?'var(--cherry)':'var(--brass)')+'"></i></div>':'')+'</section>'
+   +'<div class="dials">'+cards+'</div><div class="row"><button class="btn quiet" data-act="edit-budget">Edit budgets and groups</button><span class="small muted">Tap a category for its year view.</span></div>' }
+function viewCats(){ ensureGroups(); var ym=ui.ym,cards='',inG={};
+  (S.groups||[]).forEach(function(g){ if(!g.cats.some(catById)) return; g.cats.forEach(function(id){inG[id]=1}); cards+=groupDial(g,ym) });
+  S.cats.forEach(function(c){ if(!inG[c.id]) cards+=catDial(c,ym) });
   return phead('Categories')
    +'<div class="row spread">'+monthBar()+'<div class="seg" role="group" aria-label="What the dials show"><button data-act="mode" data-mode="spent" aria-pressed="'+(ui.mode==='spent')+'">% spent</button><button data-act="mode" data-mode="left" aria-pressed="'+(ui.mode==='left')+'">% left</button></div></div>'
    +incomeBar(ym)+'<div class="dials">'+cards+'</div>'
-   +'<div class="row"><button class="btn primary" data-act="edit-budget">Edit budgets</button><span class="small muted">'+(S.overrides[ym]?'Budget is custom for this month.':'Budget repeats every month.')+' Tap a category for its year view.</span></div>' }
+   +'<div class="row"><button class="btn primary" data-act="edit-budget">Edit budgets and groups</button><span class="small muted">'+(S.overrides[ym]?'Budget is custom for this month.':'Budget repeats every month.')+' Tap a category for its year view.</span></div>' }
 function viewPay(){ var ym=ui.ym,tC=0,tS=0,bill='';
   S.cats.forEach(function(c){ var cs=cardSpentFor(TX,ym,c.id); tC+=cs; tS+=spentFor(TX,ym,c.id); if(cs!==0) bill+='<div class="li"><span class="sw" style="background:'+c.color+'"></span><span class="what">'+esc(c.name)+'</span><span class="amt">'+usd(cs)+'</span></div>' });
   tC=round2(tC); var tO=round2(tS-tC),pm=pending(TX).filter(function(p){return p.ym===ym}),pAmt=round2(pm.reduce(function(a,p){return a+p.t.a},0));
@@ -953,7 +974,7 @@ function viewCat(){ var c=catById(ui.cat)||S.cats[0]; if(!c) return viewDash(); 
   for(i=0;i<12;i++){var ymi=y+'-'+pad(i+1),hgt=Math.max(0,vals[i])/mx*100,over=buds[i]&&vals[i]>buds[i];
     cols+='<button class="col" data-act="sel-month" data-ym="'+ymi+'" aria-pressed="'+(ui.selM===ymi)+'" aria-label="'+MN[i]+': '+usd(vals[i])+' spent'+(buds[i]?', budget '+usd(buds[i],true):'')+'"><span class="area"><span class="bar" style="height:'+hgt.toFixed(2)+'%;background:'+(over?'var(--cherry)':c.color)+'"></span>'
       +(vals[i]>0?'<span class="v" style="bottom:'+hgt.toFixed(2)+'%">'+short(vals[i])+'</span>':'')+(buds[i]?'<span class="bud" style="bottom:'+(buds[i]/mx*100).toFixed(2)+'%"></span>':'')+'</span><span class="m">'+MN[i].slice(0,3)+'</span></button>'}
-  var h='<div class="row spread"><button class="iconbtn" data-act="go" data-view="cats" aria-label="Back to Categories">&#8249;</button><div class="row"><label for="cat-sel" class="small muted">Category</label><select id="cat-sel" data-ch="cat">'+catOptions(c.id)+'</select></div></div>';
+  var h='<div class="row spread"><button class="iconbtn" data-act="go" data-view="'+(groupOf(c.id)?'group':'cats')+'" aria-label="Back">&#8249;</button><div class="row"><label for="cat-sel" class="small muted">Category</label><select id="cat-sel" data-ch="cat">'+catOptions(c.id)+'</select></div></div>';
   h+='<section class="plate riv"><div class="row spread"><div><h2><span class="sw" style="background:'+c.color+';margin-right:8px"></span>'+esc(c.name)+'</h2><p class="muted small">'+usd(round2(tot))+' spent in '+y+' &middot; '+usd(round2(tot/12))+' a month on average</p></div>'
     +'<div class="stepper"><button data-act="year" data-by="-1" aria-label="Previous year">&#8249;</button><span class="lbl" style="min-width:5ch">'+y+'</span><button data-act="year" data-by="1" aria-label="Next year">&#8250;</button></div></div>'
     +'<div class="chart"><div class="grid">'+grid+'</div>'+cols+'</div><div class="legend"><span><i style="height:10px;background:'+c.color+';border-radius:3px"></i>Spent</span><span><i style="border-top:3px solid var(--brass)"></i>Budget</span><span><i style="height:10px;background:var(--cherry);border-radius:3px"></i>Over budget</span></div></section>';
@@ -980,25 +1001,29 @@ function itemsPlate(c,ym){ var its=(S.items&&S.items[c.id])||[],m=TX[ym]||{},exp
     +'<div class="list">'+(rows||'<div class="li muted">Nothing listed yet.</div>')+'</div>'
     +'<div class="row" style="margin-top:12px"><input type="text" id="item-name" placeholder="Spotify" maxlength="40" aria-label="Expense name" style="flex:1 1 160px"><input type="number" id="item-amt" placeholder="5" min="0" step="0.01" inputmode="decimal" aria-label="Expected monthly amount, optional" style="width:110px"><button class="btn sm primary" data-act="item-add">Add expense</button></div>'
     +(ui.err?'<p class="err" style="margin-top:8px">'+esc(ui.err)+'</p>':'')+'</section>' }
-function startDraft(){ ui.draft={income:String(incomeFor(ui.ym)||''),scope:S.overrides[ui.ym]?'month':'every',rows:S.cats.map(function(c){return {id:c.id,name:c.name,color:c.color,amt:String(budgetFor(S,ui.ym,c.id)||'')}})}; ui.err='' }
+function startDraft(){ ensureGroups(); ui.draft={groups:(S.groups||[]).map(function(g){return {id:g.id,name:g.name}}),income:String(incomeFor(ui.ym)||''),scope:S.overrides[ui.ym]?'month':'every',rows:S.cats.map(function(c){var g=groupOf(c.id);return {id:c.id,name:c.name,color:c.color,amt:String(budgetFor(S,ui.ym,c.id)||''),g:g?g.id:''}})}; ui.err='' }
 function draftTally(){ var d=ui.draft,inc=Number(d.income)||0,t=round2(d.rows.reduce(function(s,r){var v=Number(r.amt);return s+(isNaN(v)?0:v)},0));
   if(!inc) return 'Budgeted '+usd(t)+'. Add your income to see what’s left to plan.';
   var u=round2(inc-t); return 'Budgeted '+usd(t)+' of '+usd(inc)+' &middot; '+(u>0?usd(u)+' left to budget':u<0?'over your income by '+usd(-u):'every dollar is planned') }
+function grpSelect(r,i){ var o='<option value="">No group</option>'; ui.draft.groups.forEach(function(g){ if(g.name.trim()) o+='<option value="'+esc(g.id)+'"'+(r.g===g.id?' selected':'')+'>'+esc(g.name)+'</option>' }); return '<select class="bgrp" data-ch="bgrp" data-i="'+i+'" aria-label="Group for '+esc(r.name)+'">'+o+'</select>' }
+function groupsEditor(){ var d=ui.draft,h='<div class="fld" style="margin:16px 0 6px"><span>Groups</span><p class="muted small" style="margin:0 0 8px">Groups show as one card on the Categories screen, like Food for Groceries and Eating Out. Pick each category&rsquo;s group above.</p>';
+  d.groups.forEach(function(g,i){ h+='<div class="srow" style="grid-template-columns:minmax(0,1fr) auto"><input type="text" data-ch="gname" data-i="'+i+'" value="'+esc(g.name)+'" maxlength="24" aria-label="Group name" placeholder="Group name"><button class="x" data-act="g-remove" data-i="'+i+'" aria-label="Remove group '+esc(g.name)+'">&#10005;</button></div>' });
+  return h+'<button class="btn sm quiet" data-act="g-add" style="margin-top:6px">Add a group</button></div>' }
 function viewBudget(){ var d=ui.draft,h='<div class="row"><button class="iconbtn" data-act="go" data-view="cats" aria-label="Back to Categories">&#8249;</button></div><section class="plate riv"><h2>Budgets for '+ymLabel(ui.ym)+'</h2><p class="muted small" style="margin:4px 0 10px">Set a monthly amount for each category. Rename, add or remove categories here too.</p>'
     +'<label class="fld" style="margin-bottom:12px"><span>Monthly income (what you take home)</span><input type="number" id="b-inc" data-ch="binc" value="'+esc(d.income)+'" min="0" step="1" inputmode="decimal" placeholder="4000"></label>'
     +'<p class="small" id="b-tally" style="font-weight:800;margin:0 0 12px">'+draftTally()+'</p>';
-  d.rows.forEach(function(r,i){ h+='<div class="brow"><span class="sw" style="background:'+r.color+'"></span><input type="text" id="bn-'+esc(r.id)+'" data-ch="bname" data-i="'+i+'" value="'+esc(r.name)+'" aria-label="Category name" maxlength="30"><input type="number" id="ba-'+esc(r.id)+'" data-ch="bamt" data-i="'+i+'" value="'+esc(r.amt)+'" min="0" step="1" inputmode="decimal" placeholder="0" aria-label="Monthly budget for '+esc(r.name)+'"><button class="x" data-act="b-remove" data-i="'+i+'" aria-label="Remove '+esc(r.name)+'">&#10005;</button></div>' });
-  h+='<div class="row" style="margin:8px 0 14px"><button class="btn sm quiet" data-act="b-add">Add category</button></div>'
+  d.rows.forEach(function(r,i){ h+='<div class="brow"><span class="sw" style="background:'+r.color+'"></span><input type="text" id="bn-'+esc(r.id)+'" data-ch="bname" data-i="'+i+'" value="'+esc(r.name)+'" aria-label="Category name" maxlength="30"><input type="number" id="ba-'+esc(r.id)+'" data-ch="bamt" data-i="'+i+'" value="'+esc(r.amt)+'" min="0" step="1" inputmode="decimal" placeholder="0" aria-label="Monthly budget for '+esc(r.name)+'"><button class="x" data-act="b-remove" data-i="'+i+'" aria-label="Remove '+esc(r.name)+'">&#10005;</button>'+grpSelect(r,i)+'</div>' });
+  h+='<div class="row" style="margin:8px 0 14px"><button class="btn sm quiet" data-act="b-add">Add category</button></div>'+groupsEditor()
     +'<div class="radio" role="radiogroup" aria-label="When these amounts apply"><label><input type="radio" name="scope" id="sc-every" value="every" data-ch="scope"'+(d.scope==='every'?' checked':'')+'><span><strong>Repeat every month</strong><br><span class="muted small">Use this income and these amounts for every month that has no custom budget.</span></span></label>'
     +'<label><input type="radio" name="scope" id="sc-month" value="month" data-ch="scope"'+(d.scope==='month'?' checked':'')+'><span><strong>Only '+ymLabel(ui.ym)+'</strong><br><span class="muted small">Other months keep their repeating amounts.</span></span></label></div>'
     +(ui.err?'<p class="err" style="margin-top:10px">'+esc(ui.err)+'</p>':'')
     +'<div class="row" style="margin-top:14px"><button class="btn primary" data-act="b-save">Save budgets</button><button class="btn quiet" data-act="go" data-view="dash">Cancel</button></div></section>';
   return h }
 function render(){ var v=ui.view; if(v!=='auth'&&!uid&&sb) v=ui.view='auth';
-  app.innerHTML=v==='auth'?viewAuth():v==='review'?viewReview():v==='cat'?viewCat():v==='budget'?viewBudget():v==='add'?viewAdd():v==='week'?viewWeek():v==='left'?viewLeft():v==='cats'?viewCats():v==='pay'?viewPay():v==='settings'?viewSettings():v==='recurring'?viewRecurring():viewDash();
+  app.innerHTML=v==='auth'?viewAuth():v==='review'?viewReview():v==='cat'?viewCat():v==='budget'?viewBudget():v==='add'?viewAdd():v==='week'?viewWeek():v==='left'?viewLeft():v==='cats'?viewCats():v==='pay'?viewPay():v==='settings'?viewSettings():v==='group'?viewGroup():v==='recurring'?viewRecurring():viewDash();
   $('tabs').hidden=v==='auth';
   var n=pending(TX).length; $('tab-sort').innerHTML=IC.sort+'<span>Sort</span>'+(n?'<span class="tb">'+n+'</span>':'');
-  var hv={dash:1,cats:1,cat:1,budget:1,pay:1,settings:1,add:1,recurring:1}; [['tab-home','dash'],['tab-sort','review'],['tab-week','week'],['tab-left','left']].forEach(function(t){$(t[0]).setAttribute('aria-current',String(ui.view===t[1]||(t[1]==='dash'&&!!hv[ui.view])))}) }
+  var hv={dash:1,group:1,cats:1,cat:1,budget:1,pay:1,settings:1,add:1,recurring:1}; [['tab-home','dash'],['tab-sort','review'],['tab-week','week'],['tab-left','left']].forEach(function(t){$(t[0]).setAttribute('aria-current',String(ui.view===t[1]||(t[1]==='dash'&&!!hv[ui.view])))}) }
 
 /* actions */
 function findTx(ym,id){return TX[ym]&&TX[ym][id]}
@@ -1010,6 +1035,7 @@ function saveBudget(){ var d=ui.draft,names={},vals={},i;
   var keep={}; d.rows.forEach(function(r){keep[r.id]=1}); var touched={};
   for(var ym in TX) for(var id in TX[ym]){var t=TX[ym][id]; if(t.c&&!keep[t.c]){t.c=null;t.ok=false;touched[ym]=1} if(t.s&&!keep[t.s]) t.s=null}
   S.cats=d.rows.map(function(r){return {id:r.id,name:r.name.trim(),color:r.color}});
+  S.groups=d.groups.filter(function(g){return g.name.trim()}).map(function(g){ return {id:g.id,name:g.name.trim(),cats:d.rows.filter(function(r){return r.g===g.id}).map(function(r){return r.id})} }).filter(function(g){return g.cats.length});
   for(var k in S.rules) if(!keep[S.rules[k]]) delete S.rules[k];
   for(var ic in S.items) if(!keep[ic]) delete S.items[ic];
   var inc=d.income===''?0:Number(d.income); if(isNaN(inc)||inc<0){ui.err='Enter an income of 0 or more.';return render()} inc=round2(inc); S.incomeOv=S.incomeOv||{};
@@ -1088,13 +1114,16 @@ document.addEventListener('click',function(ev){ var b=ev.target.closest('[data-a
   else if(a==='sample') loadSample();
   else if(a==='clear-sample') clearSample();
   else if(a==='edit-budget'){startDraft();ui.view='budget';render();window.scrollTo(0,0)}
-  else if(a==='open-cat'){ui.cat=d.cat;ui.year=+ui.ym.slice(0,4);ui.selM=ui.ym;ui.view='cat';render();window.scrollTo(0,0)}
+  else if(a==='open-group'){ui.group=d.g;ui.view='group';render();window.scrollTo(0,0)}
+  else if(a==='open-cat'){var gg=groupOf(d.cat); if(gg) ui.group=gg.id;ui.cat=d.cat;ui.year=+ui.ym.slice(0,4);ui.selM=ui.ym;ui.view='cat';render();window.scrollTo(0,0)}
   else if(a==='year'){ui.year+=+d.by;render()}
   else if(a==='sel-month'){ui.selM=d.ym;render()}
   else if(a==='confirm'){ var sel=$('pick-'+d.id),cat=sel&&sel.value; if(!cat){ui.err='Pick a category for that charge first.';return render()} ui.err=''; confirmOne(d.ym,d.id,cat); saveMonth(d.ym); saveSettings(); watered(); render() }
   else if(a==='skip'){ var t=findTx(d.ym,d.id); if(t){t.x=true;saveMonth(d.ym);render()} }
   else if(a==='confirm-all'){ var ms={},n=0; pending(TX).forEach(function(p){var cat=ui.picks[p.id]||p.t.s; if(cat&&catById(cat)){confirmOne(p.ym,p.id,cat);ms[p.ym]=1;n++}}); Object.keys(ms).forEach(saveMonth); saveSettings(); ui.err=''; watered(); render(); toast(n+' charge'+(n===1?'':'s')+' confirmed') }
   else if(a==='b-add'){ var used={}; ui.draft.rows.forEach(function(r){used[r.color]=1}); var colr=PALETTE.filter(function(c){return !used[c]})[0]||PALETTE[ui.draft.rows.length%PALETTE.length]; ui.draft.rows.push({id:'c'+Date.now().toString(36),name:'',color:colr,amt:''}); render(); var ins=app.querySelectorAll('[data-ch=bname]'); if(ins.length) ins[ins.length-1].focus() }
+  else if(a==='g-add'){ ui.draft.groups.push({id:'g'+Date.now().toString(36),name:''}); render(); var gi=app.querySelectorAll('[data-ch=gname]'); if(gi.length) gi[gi.length-1].focus() }
+  else if(a==='g-remove'){ var gid=ui.draft.groups[+d.i].id; ui.draft.groups.splice(+d.i,1); ui.draft.rows.forEach(function(r){ if(r.g===gid) r.g='' }); render() }
   else if(a==='b-remove'){ui.draft.rows.splice(+d.i,1);render()}
   else if(a==='item-add'){ var nm=$('item-name').value.trim(),av=$('item-amt').value,am=av===''?0:Number(av);
     if(!nm){ui.err='Enter a name for the expense first.';return render()} if(isNaN(am)||am<0){ui.err='Enter an amount of 0 or more, or leave it blank.';return render()}
@@ -1114,7 +1143,7 @@ function setSplit(e){ var who=e.dataset.for,st=who==='add'?ui.add:ui.sp; if(!st)
 document.addEventListener('input',function(ev){ var e=ev.target,c=e.dataset&&e.dataset.ch;
   if(c==='add'){setAdd(e);return} if(c==='sp-c'||c==='sp-a'){setSplit(e);return}
   if(!ui.draft) return;
-  if(c==='bname') ui.draft.rows[+e.dataset.i].name=e.value; else if(c==='bamt') ui.draft.rows[+e.dataset.i].amt=e.value; else if(c==='binc') ui.draft.income=e.value;
+  if(c==='bname') ui.draft.rows[+e.dataset.i].name=e.value; else if(c==='bamt') ui.draft.rows[+e.dataset.i].amt=e.value; else if(c==='binc') ui.draft.income=e.value; else if(c==='gname') ui.draft.groups[+e.dataset.i].name=e.value; else if(c==='bgrp') ui.draft.rows[+e.dataset.i].g=e.value;
   if(c==='bamt'||c==='binc'){ var tl=$('b-tally'); if(tl) tl.innerHTML=draftTally() } });
 document.addEventListener('change',function(ev){ var e=ev.target,c=e.dataset&&e.dataset.ch;
   if(e.id==='file') handleFile(e.files[0]);
@@ -1129,6 +1158,7 @@ document.addEventListener('change',function(ev){ var e=ev.target,c=e.dataset&&e.
   else if(c==='pick'){ui.picks[e.dataset.id]=e.value}
   else if(c==='cat'){ui.cat=e.value;render()}
   else if(c==='scope'&&ui.draft){ui.draft.scope=e.value}
+  else if(c==='gname'&&ui.draft){ui.draft.groups[+e.dataset.i].name=e.value; render()}
   else if(c==='move'){ var t=findTx(e.dataset.ym,e.dataset.id); if(t&&catById(e.value)){t.c=e.value;S.rules[merchantKey(t.n)]=e.value;saveMonth(e.dataset.ym);saveSettings();render();toast('Moved to '+catById(e.value).name)} } });
 document.addEventListener('dragover',function(ev){ev.preventDefault();var dz=$('drop');if(dz)dz.classList.add('hot')});
 document.addEventListener('dragleave',function(){var dz=$('drop');if(dz)dz.classList.remove('hot')});
