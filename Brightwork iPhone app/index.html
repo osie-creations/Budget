@@ -1229,5 +1229,5 @@ document.querySelectorAll('i[data-ic]').forEach(function(e){ e.outerHTML=IC[e.da
 boot();
 })();
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){r.update()}).catch(function(){})})}
+<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){var hadCtl=!!navigator.serviceWorker.controller,reloaded=false; navigator.serviceWorker.addEventListener('controllerchange',function(){ if(hadCtl&&!reloaded){ reloaded=true; location.reload() } }); document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.update() }) }); navigator.serviceWorker.register('sw.js').then(function(r){r.update()}).catch(function(){})})}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}</script></body></html>
