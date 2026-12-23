@@ -168,6 +168,20 @@ body #toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .ilbl{font-size:15px;font-weight:500;color:var(--muted)}
 .ileft{font-family:var(--num);font-size:22px;font-weight:800}.ileft.over{color:var(--cherry)}
 .isum .ileg{font-weight:500;font-size:13.5px;gap:14px;flex-wrap:nowrap;white-space:nowrap}.inote{margin:6px 0 0;font-size:14px;font-weight:400;color:var(--muted)}
+.pd{}
+.pd>summary{list-style:none;cursor:pointer;border-bottom:0!important;flex-wrap:nowrap}.pd>summary .what{flex:1;min-width:0}
+.pd>summary::-webkit-details-marker{display:none}
+.pd .chev{font-size:22px;font-weight:700;color:var(--muted);margin-left:6px;transition:transform .2s;display:inline-block}
+.pd[open] .chev{transform:rotate(90deg)}
+.pdx{padding:0 4px 12px 22px}
+.pdl{margin:0 0 8px;font-size:14px;color:var(--muted);line-height:1.4}
+.pdlist{list-style:none;margin:0;padding:0;font-size:14px}
+.pdlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.pdlist.full li{grid-template-columns:52px minmax(0,1fr) auto}
+.pdall>summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--brass-ink);padding:8px 0;list-style:none}.pdall>summary::-webkit-details-marker{display:none}.pdall[open]>summary{color:var(--muted)}
+.pdd{color:var(--muted)}.pdn{overflow-wrap:anywhere}.pda{font-family:var(--num);font-weight:600;text-align:right}.pda.neg{color:var(--brass-ink)}
+.pdlist.pays{margin-top:6px}
+@media (prefers-reduced-motion: reduce){ .pd .chev{transition:none} }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:16px;padding-block:20px 56px}
 .wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
@@ -943,9 +957,25 @@ function payState(ym){ var by={},other=0,list=(S.payments||[]).filter(function(x
   var owe=0,charged=0; S.cats.forEach(function(c){ var cs=cardSpentFor(TX,ym,c.id); charged+=cs; owe+=Math.max(0,round2(cs-(by[c.id]||0))) });
   return {by:by,other:other,list:list,charged:round2(charged),left:round2(owe),paid:round2(list.reduce(function(t,x){return t+x.a},0))} }
 function payFromName(x){ var c=x.c&&catById(x.c); return c?c.name:(x.src||'Other account') }
+
+/* what a sub-account's card total is made of: a one-line summary, then each charge and payment */
+function storeName(n){ var s=String(n||'').replace(/^(SQ|SP|TST|PAYU|PVS|MERPAGO|OLO)\s*\*\s*/i,'').replace(/^AR\*/i,''); if(/uber/i.test(n)) return 'Uber'; if(/^orca\b/i.test(s)) return 'ORCA';
+  s=s.replace(/\*.*$/,'').replace(/[#\d]+$/,'').replace(/\s+-\s+.*$/,'').trim(); if(!s) s=String(n);
+  if(s===s.toUpperCase()&&s.length>4) s=s.toLowerCase().replace(/\b[a-z]/g,function(ch){return ch.toUpperCase()}); return s }
+function payDetail(c,ym,P){ var m=TX[ym]||{},L=[],g={},n=0,ref=0;
+  for(var id in m){ var t=m[id]; if(t.ok&&!t.x&&t.c===c.id&&t.pm!=='other'){ L.push(t); if(t.a<0) ref++; else n++; var sn=storeName(t.n),k=sn.toLowerCase(); g[k]=g[k]||{n:sn,a:0,k:0}; g[k].a=round2(g[k].a+t.a); g[k].k++ } }
+  L.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:b.a-a.a});
+  var G=Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return b.a-a.a}),top=G.filter(function(x){return x.a>0}).slice(0,2);
+  var line=L.length?(n+' charge'+(n===1?'':'s')+(ref?', '+ref+' refund'+(ref===1?'':'s'):'')+(top.length?' &middot; mostly '+top.map(function(x){return esc(x.n)+' '+usd(x.a)}).join(' and '):'')):'No card charges in this sub-account this month.';
+  var h='<div class="pdx"><p class="pdl">'+line+'</p>';
+  if(L.length){ h+='<ul class="pdlist">'+G.map(function(x){return '<li><span class="pdn">'+esc(x.n)+(x.k>1?' <span class="muted">&times;'+x.k+'</span>':'')+'</span><span class="pda'+(x.a<0?' neg':'')+'">'+usd(x.a)+'</span></li>'}).join('')+'</ul>';
+    if(L.length>1){ h+='<details class="pdall"><summary>See all '+L.length+' charges</summary><ul class="pdlist full">'; L.forEach(function(t){ h+='<li><span class="pdd">'+dLabel(t.d)+'</span><span class="pdn">'+esc(t.n)+(t.g?' <span class="muted small">(part of a split)</span>':'')+(t.nt?'<br><span class="muted small">'+esc(t.nt)+'</span>':'')+'</span><span class="pda'+(t.a<0?' neg':'')+'">'+usd(t.a)+'</span></li>' }); h+='</ul></details>' } }
+  var pays=P.list.filter(function(x){return x.c===c.id}); if(pays.length) h+='<ul class="pdlist pays">'+pays.map(function(x){return '<li><span class="pdn">Paid '+dLabel(x.d)+' from '+esc(c.name)+'</span><span class="pda neg">&minus;'+usd(x.a)+'</span></li>'}).join('')+'</ul>';
+  return h+'</div>' }
+document.addEventListener('toggle',function(e){ var t=e.target; if(t&&t.classList&&t.classList.contains('pd')){ ui.payOpen=ui.payOpen||{}; ui.payOpen[t.dataset.cat]=t.open } },true);
 function viewPay(){ var ym=ui.ym,tS=0,bill='',P=payState(ym);
   S.cats.forEach(function(c){ var cs=cardSpentFor(TX,ym,c.id),pd=P.by[c.id]||0,lf=round2(cs-pd); tS+=spentFor(TX,ym,c.id); if(cs===0&&!pd) return;
-    bill+='<div class="li"><span class="sw" style="background:'+c.color+'"></span><span class="what">'+esc(c.name)+(pd?'<br><span class="small muted">'+usd(cs)+' charged &middot; '+usd(pd)+' paid</span>':'')+'</span><span class="amt">'+(lf<=0&&pd?'<span class="pill ok">Paid</span>':usd(Math.max(0,lf)))+'</span></div>' });
+    bill+='<details class="pd" data-cat="'+esc(c.id)+'"'+(ui.payOpen&&ui.payOpen[c.id]?' open':'')+'><summary class="li"><span class="sw" style="background:'+c.color+'"></span><span class="what">'+esc(c.name)+(pd?'<br><span class="small muted">'+usd(cs)+' charged &middot; '+usd(pd)+' paid</span>':'')+'</span><span class="amt">'+(lf<=0&&pd?'<span class="pill ok">Paid</span>':usd(Math.max(0,lf)))+'</span><span class="chev" aria-hidden="true">&#8250;</span></summary>'+payDetail(c,ym,P)+'</details>' });
   var tO=round2(tS-P.charged),pm=pending(TX).filter(function(p){return p.ym===ym}),pAmt=round2(pm.reduce(function(a,p){return a+p.t.a},0));
   var h=phead('Pay by the 3rd')+monthBar()
    +'<section class="plate riv"><div class="big">'+usd(P.left)+'</div><p class="muted small" style="margin:2px 0 10px">Still to pay for '+ymLabel(ym)+' card charges, by sub-account'+(P.paid?', after the payments below':'')+'.</p><div class="list">'
