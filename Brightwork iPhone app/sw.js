@@ -1,17 +1,17 @@
 /* Brightwork: keeps the app on your device so it opens without internet, and shows Friday/Monday notifications.
-   The page itself is fetched fresh whenever there's internet, so updates arrive on their own. */
-const VERSION='bloom-2026-12-23c';
+   The saved copy opens instantly; a new version is fetched whole in the background, then swapped in. */
+const VERSION='bloom-2026-12-23d';
 const FILES=['./','index.html','supabase.js','manifest.webmanifest','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png',
  'fonts/baloo-2-latin-600-normal.woff2','fonts/baloo-2-latin-700-normal.woff2','fonts/nunito-latin-400-normal.woff2','fonts/nunito-latin-600-normal.woff2','fonts/nunito-latin-700-normal.woff2','fonts/nunito-latin-800-normal.woff2',
  'v2/','v2/index.html','v2/style.css','v2/app.js','v2/city.js','v2/manifest.webmanifest','v2/icon-180.png','v2/icon-192.png','v2/icon-512.png','fonts/marker.woff2','fonts/oxanium-400.woff2','fonts/oxanium-600.woff2','fonts/oxanium-700.woff2'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION&&k!=='bloom-look').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const req=e.request; if(req.method!=='GET') return;
   const url=new URL(req.url); if(url.origin!==location.origin) return; // Supabase calls go straight to the network
   if(req.mode==='navigate'||url.pathname.endsWith('/index.html')){
     const key=/\/v2\/(index\.html)?$/.test(url.pathname)?'v2/index.html':'index.html'; // two apps, two saved pages
-    e.respondWith(fetch(req).then(r=>{ if(r.ok){ const copy=r.clone(); caches.open(VERSION).then(c=>c.put(key,copy)) } return r }).catch(()=>caches.match(key)));
+    e.respondWith(caches.open(VERSION).then(c=>c.match(key)).then(hit=>hit||fetch(req)));
     return }
   e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req)));
 });

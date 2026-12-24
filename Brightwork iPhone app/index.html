@@ -548,7 +548,7 @@ try{ if(window.supabase) sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{pe
 function cacheKey(){return 'bw-cache-'+(uid||'anon')}
 function saveCache(){try{localStorage.setItem(cacheKey(),JSON.stringify({S:S,TX:TX,dirty:dirty}))}catch(e){}}
 function loadCache(){try{var o=JSON.parse(localStorage.getItem(cacheKey())||'null'); if(o){S=Object.assign(freshSettings(),o.S||{}); TX=o.TX||{}; dirty=o.dirty||{}; return true}}catch(e){} return false}
-function persist(id){ dirty[id]=1; saveCache(); flush() }
+function persist(id){ ui.seq=(ui.seq||0)+1; dirty[id]=1; saveCache(); flush() }
 function flush(){ if(!sb||!uid||flushing) return; var ids=Object.keys(dirty); if(!ids.length){setStatus('','Synced');return}
   if(navigator.onLine===false){setStatus('local','Offline · saves when you reconnect');return}
   flushing=true; setStatus('wait','Saving…'); var id=ids[0]; delete dirty[id];
@@ -572,10 +572,10 @@ function checkOldData(){ try{ var raw=localStorage.getItem('bb-data'); if(!raw) 
 function loadAll(quiet){ if(!sb||!uid) return;
   if(Object.keys(dirty).length){flush();return}
   if(!quiet) setStatus('wait','Syncing…');
-  Promise.all([sb.from('user_settings').select('data').eq('user_id',uid).maybeSingle(),sb.from('user_months').select('ym,items').eq('user_id',uid)])
+  if(flushing) return; var me=uid,seq=ui.seq; sb.auth.getSession().then(function(x){ var q=x.data.session; if(!q||q.user.id!==me) throw 0; return Promise.all([sb.from('user_settings').select('data').eq('user_id',me).maybeSingle(),sb.from('user_months').select('ym,items').eq('user_id',me)]) })
    .then(function(r){ if(r[0].error||r[1].error) throw (r[0].error||r[1].error);
-     if(Object.keys(dirty).length) return;
-     var fresh=!r[0].data;
+     if(uid!==me||ui.seq!==seq||Object.keys(dirty).length) return;
+     var fresh=!r[0].data; if(fresh){ var had=(S.payments||[]).length; for(var hk in TX) had+=Object.keys(TX[hk]).length; if(had) throw 0 } // never treat a failed answer as a new account
      S=fresh?freshSettings():Object.assign(freshSettings(),r[0].data.data||{});
      TX={}; (r[1].data||[]).forEach(function(row){TX[row.ym]=row.items||{}});
      if(!fresh) migrate(r[0].data.data);
@@ -585,7 +585,9 @@ function loadAll(quiet){ if(!sb||!uid) return;
      var ae=document.activeElement,typing=ae&&app.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName==='SELECT'||ae.tagName==='TEXTAREA');
      if(!typing&&ui.view!=='budget'&&ui.view!=='auth') render() })
    .catch(function(){ loaded=true; setStatus('local','Offline · showing what\'s saved here'); render() }) }
-function setUser(session){ var nu=session&&session.user?session.user.id:null; if(nu===uid) return; uid=nu;
+/* the sign-in saved on this device, so a weak signal shows your saved numbers instead of the sign-in page */
+function savedLogin(){ try{ var o=JSON.parse(localStorage.getItem('sb-'+SB_URL.split('//')[1].split('.')[0]+'-auth-token')||'null'); return o&&o.user&&o.refresh_token?o:null }catch(e){ return null } }
+function setUser(session){ var nu=session&&session.user?session.user.id:null; if(!nu&&savedLogin()){ if(uid) return; session=savedLogin(); nu=session.user.id } if(nu===uid) return; uid=nu;
   if(!uid){ ui.view='auth'; S=freshSettings(); TX={}; dirty={}; render(); setStatus('wait','Not signed in'); return }
   ui.email=session.user.email; dirty={}; loaded=loadCache(); if(ui.view==='auth') ui.view='dash'; applyHash(); render(); loadAll(); flush(); checkPush() }
 function useLocal(){ localOnly=true; try{var raw=localStorage.getItem('bb-data'); if(raw){var o=JSON.parse(raw); S=Object.assign(freshSettings(),o.S||{}); TX=o.TX||{}}}catch(e){}
@@ -599,8 +601,8 @@ function boot(){
     if(ev==='PASSWORD_RECOVERY'){ uid=session&&session.user?session.user.id:null; ui.view='auth'; ui.authMode='newpass'; render(); return }
     if(ui.authMode==='newpass'&&ev!=='SIGNED_OUT') return;
     setUser(session) },0) });
-  sb.auth.getSession().then(function(r){ if(!r.data.session&&!uid){ ui.view='auth'; render(); setStatus('wait','Not signed in') } });
-  window.addEventListener('online',flush);
+  sb.auth.getSession().then(function(r){ if(!r.data.session&&!uid&&savedLogin()) setUser(null); else if(!r.data.session&&!uid){ ui.view='auth'; render(); setStatus('wait','Not signed in') } });
+  window.addEventListener('online',function(){ flush(); if(uid) loadAll(true) });
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&uid){ applyHash(); loadAll(true); setTimeout(greet,300) } });
   window.addEventListener('hashchange',function(){ applyHash(); render() });
   render() }
@@ -1016,7 +1018,7 @@ function viewCats(){ ensureGroups(); var ym=ui.ym,cards='',inG={};
 /* ---- payments made to the card, by sub-account, toward a month of purchases ---- */
 function catByName(nm){ var f=fold(nm||''); if(!f) return null; return S.cats.filter(function(c){ var cn=fold(c.name); return cn===f||cn.indexOf(f)===0||f.indexOf(cn)===0 })[0]||null }
 function addPayment(p){ S.payments=S.payments||[]; var c=p.c!=null?catById(p.c):catByName(p.from); var cid=c?c.id:'',src=c?'':String(p.from||'Other account').slice(0,30),a=round2(Math.abs(Number(p.a)||0)); if(!a) return false;
-  var key=p.d+'|'+a+'|'+(cid||fold(src)); if(S.payments.some(function(x){return x.d+'|'+x.a+'|'+(x.c||fold(x.src||''))===key})) return false;
+  var ym=p.ym||p.d.slice(0,7),key=p.d+'|'+a+'|'+(cid||fold(src)); if(S.payments.some(function(x){return x.d+'|'+x.a+'|'+(x.c||fold(x.src||''))===key&&(!p.man||x.ym===ym)})) return false; if(p.man) key+='|'+ym;
   S.payments.push({id:'p'+hash(key),d:p.d,a:a,c:cid,src:src,ym:p.ym||p.d.slice(0,7)}); return true }
 function payState(ym){ var by={},other=0,list=(S.payments||[]).filter(function(x){return x.ym===ym}); list.forEach(function(x){ if(x.c) by[x.c]=round2((by[x.c]||0)+x.a); else other=round2(other+x.a) });
   var owe=0,charged=0; S.cats.forEach(function(c){ var cs=cardSpentFor(TX,ym,c.id); charged+=cs; owe+=Math.max(0,round2(cs-(by[c.id]||0))) });
@@ -1242,7 +1244,7 @@ document.addEventListener('click',function(ev){ var b=ev.target.closest('[data-a
   if(a==='pay-add'){ ui.payAdd=true; ui.payErr=''; render(); return } if(a==='pay-cancel'){ ui.payAdd=false; render(); return }
   if(a==='pay-del'){ S.payments=(S.payments||[]).filter(function(x){return x.id!==d.id}); saveSettings(); render(); toast('Payment removed'); return }
   if(a==='pay-save'){ var pc=$('pf-c').value,pa=Number($('pf-a').value),pd=$('pf-d').value; if(!pc){ui.payErr='Choose where the payment came from.';return render()} if(!(pa>0)){ui.payErr='Enter the amount paid.';return render()} if(!pd){ui.payErr='Enter the date.';return render()}
-    if(!addPayment(pc==='__other'?{d:pd,a:pa,from:'Other account',ym:ui.ym}:{d:pd,a:pa,c:pc,ym:ui.ym})){ui.payErr='That payment is already recorded.';return render()} ui.payAdd=false; ui.payErr=''; saveSettings(); render(); toast('Payment saved'); return }
+    if(!addPayment(pc==='__other'?{d:pd,a:pa,from:'Other account',ym:ui.ym,man:1}:{d:pd,a:pa,c:pc,ym:ui.ym,man:1})){ui.payErr='That payment is already recorded.';return render()} ui.payAdd=false; ui.payErr=''; saveSettings(); render(); toast('Payment saved'); return }
   if(a==='inc-edit'){ ui.incEdit=d.id; ui.incErr=''; render(); var f=$('inc-'+(d.id==='new'?'n':'a')); if(f) f.focus(); return }
   if(a==='inc-cancel'){ ui.incEdit=null; ui.incErr=''; render(); return }
   if(a==='inc-del'){ ensureIncomes(); S.incomes=S.incomes.filter(function(x){return x.id!==d.id}); delete S.incomeOv; ui.incEdit=null; saveSettings(); render(); toast('Income removed'); return }
